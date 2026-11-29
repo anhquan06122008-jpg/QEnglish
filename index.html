@@ -4334,6 +4334,25 @@ const LISTENING_EXERCISES = [
       'Very good. Do you have any questions for us?',
       'Yes, I would like to know more about the opportunities for professional development and training within the company.'
     ],
+    transcriptLines: [
+      { speaker: 'Interviewer', gender: 'female', text: 'Good morning. Please have a seat.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Thank you for coming in today.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'I have reviewed your resume and I am quite impressed with your academic achievements.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Can you tell me why you applied for this position at our company?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Well, I have been following your company for several years now, and I am very impressed by your commitment to innovation in the technology sector.' },
+      { speaker: 'Candidate', gender: 'male', text: 'I believe my skills in software development and my experience with project management during my university years make me a strong fit for this role.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'That sounds great. Can you describe a challenging situation you faced and how you handled it?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Certainly. During my final year project, our team had a major disagreement about the technical approach.' },
+      { speaker: 'Candidate', gender: 'male', text: 'Two members wanted to use Python while the others preferred Java.' },
+      { speaker: 'Candidate', gender: 'male', text: 'As the team leader, I organized a meeting where each side presented their arguments.' },
+      { speaker: 'Candidate', gender: 'male', text: 'We eventually decided on Python because it was better suited for our machine learning project.' },
+      { speaker: 'Candidate', gender: 'male', text: 'The experience taught me the importance of listening to all perspectives before making a decision.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Excellent. What are your salary expectations?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Based on my research and the industry standard for this position, I would expect a salary in the range of fifteen to eighteen million dong per month.' },
+      { speaker: 'Candidate', gender: 'male', text: 'However, I am flexible and open to negotiation based on the full compensation package.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Very good. Do you have any questions for us?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Yes, I would like to know more about the opportunities for professional development and training within the company.' }
+    ],
     questions: [
       {
         question: 'Why did the candidate apply to this company?',
@@ -4577,6 +4596,26 @@ const LISTENING_EXERCISES = [
       'But it is also the best way to improve your English and broaden your perspective.',
       'You are right. I think the benefits outweigh the challenges.',
       'Let us start preparing our applications together. The deadline is next month.'
+    ],
+    transcriptLines: [
+      { speaker: 'Linh', gender: 'female', text: 'Hey Tuan, have you heard about the exchange program with the university in Australia?' },
+      { speaker: 'Tuan', gender: 'male', text: 'Yes, I saw the announcement yesterday.' },
+      { speaker: 'Tuan', gender: 'male', text: 'It sounds like an amazing opportunity.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Students can study there for one semester and the credits transfer back to our university.' },
+      { speaker: 'Linh', gender: 'female', text: 'That is right. I have been thinking about applying, but I am a bit worried about the cost.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Let me check. The tuition is covered by the scholarship, but you need to pay for accommodation and living expenses yourself.' },
+      { speaker: 'Tuan', gender: 'male', text: 'They estimate about two thousand Australian dollars per month for everything.' },
+      { speaker: 'Linh', gender: 'female', text: 'That is quite a lot. But I think working part-time could help.' },
+      { speaker: 'Tuan', gender: 'male', text: 'International students in Australia can work up to forty hours per fortnight during the semester.' },
+      { speaker: 'Linh', gender: 'female', text: 'That would definitely help with expenses. What about the English requirement?' },
+      { speaker: 'Tuan', gender: 'male', text: 'You need an IELTS score of at least six point five overall, with no band below six.' },
+      { speaker: 'Linh', gender: 'female', text: 'I got six point five last time, but my writing was only five point five.' },
+      { speaker: 'Linh', gender: 'female', text: 'So I would need to retake it.' },
+      { speaker: 'Tuan', gender: 'male', text: 'You should also consider the cultural adjustment.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Living in a completely different country can be challenging at first.' },
+      { speaker: 'Tuan', gender: 'male', text: 'But it is also the best way to improve your English and broaden your perspective.' },
+      { speaker: 'Linh', gender: 'female', text: 'You are right. I think the benefits outweigh the challenges.' },
+      { speaker: 'Linh', gender: 'female', text: 'Let us start preparing our applications together. The deadline is next month.' }
     ],
     questions: [
       {
@@ -6781,6 +6820,13 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "Yes, I am.",
                     "My name is Quan.",
                     "Nice to meet you!"
+                ],
+                transcriptLines: [
+                    { speaker: "Classmate", gender: "female", text: "Good morning!" },
+                    { speaker: "Classmate", gender: "female", text: "Are you in English class room 204?" },
+                    { speaker: "Quan", gender: "male", text: "Yes, I am." },
+                    { speaker: "Quan", gender: "male", text: "My name is Quan." },
+                    { speaker: "Classmate", gender: "female", text: "Nice to meet you!" }
                 ]
             },
             {
@@ -6796,6 +6842,12 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "Sure, please show me your student ID card.",
                     "You can keep the book for fourteen days.",
                     "Remember to return it before next Friday, or there is a small late fee of five thousand dong per day."
+                ],
+                transcriptLines: [
+                    { speaker: "Student", gender: "male", text: "Excuse me, can I borrow this English grammar book?" },
+                    { speaker: "Librarian", gender: "female", text: "Sure, please show me your student ID card." },
+                    { speaker: "Librarian", gender: "female", text: "You can keep the book for fourteen days." },
+                    { speaker: "Librarian", gender: "female", text: "Remember to return it before next Friday, or there is a small late fee of five thousand dong per day." }
                 ],
                 questions: [
                     { question: "What does the student need to show to borrow the book?", options: ["Passport", "Student ID card", "Bus ticket", "Class schedule"], answer: "Student ID card", explanationVi: "Thủ thư nói: 'please show me your student ID card' (vui lòng xuất trình thẻ sinh viên)." },
@@ -6835,6 +6887,13 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "However, we noticed that self-reported screen time was inaccurate, so we plan to ask twenty volunteers to share their phone usage logs for one week.",
                     "That is a smart methodological adjustment.",
                     "Make sure you obtain written consent from every participant before collecting any personal data, and submit your interim report by Thursday afternoon."
+                ],
+                transcriptLines: [
+                    { speaker: "Tutor", gender: "male", text: "Welcome Minh and Mai. How is your survey on student study habits progressing?" },
+                    { speaker: "Mai", gender: "female", text: "We have collected one hundred and twenty responses so far, mostly from first-year IT students." },
+                    { speaker: "Minh", gender: "male", text: "However, we noticed that self-reported screen time was inaccurate, so we plan to ask twenty volunteers to share their phone usage logs for one week." },
+                    { speaker: "Tutor", gender: "male", text: "That is a smart methodological adjustment." },
+                    { speaker: "Tutor", gender: "male", text: "Make sure you obtain written consent from every participant before collecting any personal data, and submit your interim report by Thursday afternoon." }
                 ],
                 questions: [
                     { question: "How many survey responses have the students collected so far?", options: ["20", "100", "120", "200"], answer: "120", explanationVi: "Mai nói: 'We have collected one hundred and twenty responses so far'." },
@@ -12265,7 +12324,401 @@ function _selectPreferredEnglishVoice() {
         || null;
 }
 
-function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback) {
+/* ==================== MULTI-VOICE SPEAKER ENGINE (2, 3, 4+ DISTINCT CHARACTER VOICES) ==================== */
+const MultiVoiceTTS = {
+    _overrides: {},
+    _listenersBound: false,
+    _changeListeners: [],
+
+    SPEAKER_PALETTES: [
+        { badge: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35", dot: "#22d3ee", ring: "border-cyan-400/50" },
+        { badge: "bg-violet-500/15 text-violet-300 border-violet-500/35", dot: "#a78bfa", ring: "border-violet-400/50" },
+        { badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35", dot: "#34d399", ring: "border-emerald-400/50" },
+        { badge: "bg-amber-500/15 text-amber-300 border-amber-500/35", dot: "#fbbf24", ring: "border-amber-400/50" },
+        { badge: "bg-rose-500/15 text-rose-300 border-rose-500/35", dot: "#fb7185", ring: "border-rose-400/50" },
+        { badge: "bg-sky-500/15 text-sky-300 border-sky-500/35", dot: "#38bdf8", ring: "border-sky-400/50" }
+    ],
+
+    NON_SPEAKER_PREFIXES: new Set([
+        "first", "second", "third", "fourth", "fifth", "finally", "note", "notes", "tip", "tips",
+        "example", "examples", "warning", "summary", "conclusion", "important", "remember",
+        "rule", "step", "part", "section", "question", "answer", "hint", "however", "therefore",
+        "meanwhile", "additionally", "moreover", "furthermore", "today", "yesterday", "tomorrow"
+    ]),
+
+    init() {
+        if (this._listenersBound || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+        this._listenersBound = true;
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+        const notify = () => {
+            this._changeListeners.forEach(fn => {
+                try { fn(); } catch (e) {}
+            });
+        };
+        if (typeof window.speechSynthesis.addEventListener === "function") {
+            window.speechSynthesis.addEventListener("voiceschanged", notify);
+        } else {
+            window.speechSynthesis.onvoiceschanged = notify;
+        }
+    },
+
+    onVoicesChanged(fn) {
+        if (typeof fn !== "function") return;
+        this.init();
+        if (!this._changeListeners.includes(fn)) {
+            this._changeListeners.push(fn);
+        }
+    },
+
+    classifyVoiceGender(voice) {
+        const name = String(voice?.name || "").toLowerCase();
+        if (!name) return "unknown";
+        if (/\bfemale\b|\bwoman\b|\bgirl\b/.test(name)) return "female";
+        if (/\bmale\b|\bman\b|\bboy\b/.test(name)) return "male";
+        if (/^google us english$/i.test(name.trim())) return "female";
+        if (/\b(zira|aria|jenny|ana|michelle|emma|ava|sonia|libby|maisie|natasha|clara|emily|neerja|molly|yan|leah|sara|samantha|victoria|karen|moira|tessa|fiona|kate|serena|susan|hazel|catherine|heera|linda|veena|allison|elizabeth|nicky|martha|stephanie|shelley|sandy|flo|kathy)\b/i.test(name)) {
+            return "female";
+        }
+        if (/\b(david|mark|guy|christopher|eric|roger|steffan|andrew|brian|ryan|thomas|william|liam|connor|prabhat|mitchell|sam|luke|wayne|george|daniel|alex|oliver|arthur|aaron|james|richard|sean|ravi|fred|martin|gordon|lee|rishi|reed|eddy|grandpa|rocko|ralph|bruce)\b/i.test(name)) {
+            return "male";
+        }
+        return "unknown";
+    },
+
+    classifyAccent(lang) {
+        const m = String(lang || "").toUpperCase().match(/^EN[-_]([A-Z]{2})/);
+        return m ? m[1] : "US";
+    },
+
+    scoreVoice(voice) {
+        const name = String(voice?.name || "");
+        const lang = String(voice?.lang || "");
+        let score = 0;
+        if (/Natural|Online/i.test(name)) score += 45;
+        else if (/Google/i.test(name)) score += 36;
+        else if (/Microsoft/i.test(name)) score += 24;
+        else if (/\b(Samantha|Daniel|Karen|Moira|Tessa|Alex|Oliver|Serena|Kate|Arthur|Martha|Aaron|Nicky)\b/i.test(name)) score += 26;
+
+        if (/^en[-_]US$/i.test(lang)) score += 12;
+        else if (/^en[-_]GB$/i.test(lang)) score += 11;
+        else if (/^en[-_](AU|CA|IE|NZ)$/i.test(lang)) score += 8;
+        else if (/^en/i.test(lang)) score += 4;
+
+        if (/\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Grandma|Grandpa|Flo|Eddy|Reed|Rocko|Sandy|Shelley)\b/i.test(name)) {
+            score -= 45;
+        }
+        return score;
+    },
+
+    shortVoiceLabel(voice) {
+        if (!voice || !voice.name) return "Giọng mặc định";
+        let n = String(voice.name)
+            .replace(/^Microsoft\s+/i, "")
+            .replace(/\s+Online\s*\(Natural\)/i, "")
+            .replace(/\s*\(Natural\)/i, "")
+            .replace(/\s*-\s*English.*$/i, "")
+            .replace(/^Google\s+/i, "Google ")
+            .trim();
+        if (n.length > 26) n = n.slice(0, 25) + "…";
+        return n;
+    },
+
+    getEnglishVoices() {
+        this.init();
+        if (typeof window === "undefined" || !("speechSynthesis" in window) || !window.speechSynthesis.getVoices) {
+            return [];
+        }
+        const raw = window.speechSynthesis.getVoices() || [];
+        const seen = new Set();
+        const items = [];
+        raw.forEach(v => {
+            if (!v || !/^en/i.test(v.lang || "")) return;
+            const key = v.voiceURI || v.name;
+            if (seen.has(key)) return;
+            seen.add(key);
+            items.push({
+                voice: v,
+                uri: key,
+                name: v.name || "",
+                lang: v.lang || "en-US",
+                gender: this.classifyVoiceGender(v),
+                accent: this.classifyAccent(v.lang),
+                score: this.scoreVoice(v)
+            });
+        });
+        items.sort((a, b) => b.score - a.score);
+        return items;
+    },
+
+    inferSpeakerGender(speakerName, explicitGender = "") {
+        const exp = String(explicitGender || "").trim().toLowerCase();
+        if (exp === "male" || exp === "m" || exp === "nam") return "male";
+        if (exp === "female" || exp === "f" || exp === "nu" || exp === "nữ") return "female";
+        const s = String(speakerName || "").trim();
+        if (!s) return "";
+        if (/\b(ms|mrs|miss|madam|lady|woman|girl|female|mother|mom|sister|aunt|waitress|actress|hostess)\b\.?/i.test(s)) return "female";
+        if (/\b(mr|sir|man|boy|male|father|dad|brother|uncle|waiter|actor)\b\.?/i.test(s)) return "male";
+        if (/\b(maya|anna|anne|emma|sarah|sara|lisa|emily|sophia|sophie|olivia|chloe|claire|hannah|grace|rachel|jessica|kate|katie|laura|maria|mary|elena|ella|eva|amy|lily|lucy|mia|zoe|nina|nora|jenny|julia|helen|alice|diana|clara|megan|tina|linda|susan|karen|jane|rose|vera|lan|mai|linh|ngoc|thu|thao|trang|huong|phuong|vy|nhi|chi|ha|huyen|hoa|ngan|quynh|trinh|yen)\b/i.test(s)) {
+            return "female";
+        }
+        if (/\b(ben|alex|tom|tony|tim|john|jon|joe|jim|david|dan|danny|mark|mike|michael|james|jack|jake|luke|liam|noah|ethan|ryan|adam|daniel|chris|kevin|peter|paul|sam|max|leo|eric|jason|brian|andrew|robert|rob|bob|william|henry|george|nick|matt|steve|scott|greg|carl|alan|owen|ian|neil|sean|kyle|cole|ken|ray|roy|jay|minh|tuan|quan|nam|hung|duc|huy|khoa|long|phong|khanh|trung|dat|son|thanh|viet|hoang|cuong|dung)\b/i.test(s)) {
+            return "male";
+        }
+        return "";
+    },
+
+    extractSpeakerPrefix(lineText) {
+        const raw = String(lineText || "").trim();
+        if (!raw) return { speaker: "", text: "" };
+        // Match "Ben: Hello...", "Dr. Maya: ...", "Speaker A: ...", "Student 1: ...", "Tour Guide: ..."
+        const m = raw.match(/^([A-Z][A-Za-z0-9.\-']*(?:\s+[A-Z0-9][A-Za-z0-9.\-']*){0,2})\s*:\s+(.+)$/);
+        if (!m) return { speaker: "", text: raw };
+        const cand = m[1].trim();
+        const body = m[2].trim();
+        if (!body || cand.length > 26) return { speaker: "", text: raw };
+        const firstWord = cand.split(/\s+/)[0].replace(/\.$/, "").toLowerCase();
+        if (this.NON_SPEAKER_PREFIXES.has(firstWord)) return { speaker: "", text: raw };
+        return { speaker: cand, text: body };
+    },
+
+    stripExactSpeakerPrefix(text, speakerName) {
+        const raw = String(text || "").trim();
+        const spk = String(speakerName || "").trim();
+        if (!raw || !spk) return raw;
+        const esc = spk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const stripped = raw.replace(new RegExp(`^${esc}\\s*:\\s*`, "i"), "").trim();
+        return stripped || raw;
+    },
+
+    parseLine(rawSentence, metaLine = null) {
+        const metaSpeaker = String(metaLine?.speaker || "").trim();
+        const metaGender = String(metaLine?.gender || "").trim().toLowerCase();
+        const metaVi = String(metaLine?.translationVi || "").trim();
+        const sourceText = String(metaLine?.text || rawSentence || "").trim();
+
+        let speaker = metaSpeaker;
+        let spokenText = sourceText;
+        if (speaker) {
+            spokenText = this.stripExactSpeakerPrefix(spokenText, speaker);
+            // Also strip if another prefix still sits at the start (e.g., "Ben: ...")
+            const nested = this.extractSpeakerPrefix(spokenText);
+            if (nested.speaker && nested.speaker.toLowerCase() === speaker.toLowerCase()) {
+                spokenText = nested.text;
+            }
+        } else {
+            const parsed = this.extractSpeakerPrefix(spokenText);
+            if (parsed.speaker) {
+                speaker = parsed.speaker;
+                spokenText = parsed.text;
+            }
+        }
+        return {
+            speaker,
+            gender: metaGender || this.inferSpeakerGender(speaker),
+            text: spokenText,
+            raw: String(rawSentence || sourceText).trim(),
+            translationVi: metaVi
+        };
+    },
+
+    splitTranscriptIntoLines(body) {
+        const raw = String(body || "").trim();
+        if (!raw) return [];
+        const rawLines = raw.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+        // If user pasted multi-line dialogue with "Speaker: ..." prefixes, preserve line turns!
+        const hasSpeakerLines = rawLines.length > 1 && rawLines.some(ln => Boolean(this.extractSpeakerPrefix(ln).speaker));
+        if (hasSpeakerLines) {
+            return rawLines;
+        }
+        return (raw.match(/[^.!?]+[.!?]+/g) || [raw]).map(s => s.trim()).filter(Boolean);
+    },
+
+    buildVoiceCast(entries, lessonKey = "default") {
+        const voices = this.getEnglishVoices();
+        const uniqueSpeakers = [];
+        const speakerIndexByKey = new Map();
+
+        (entries || []).forEach(ent => {
+            const spk = String(ent?.speaker || "").trim();
+            if (!spk) return;
+            const key = spk.toLowerCase();
+            if (!speakerIndexByKey.has(key)) {
+                speakerIndexByKey.set(key, uniqueSpeakers.length);
+                uniqueSpeakers.push({
+                    key,
+                    name: spk,
+                    gender: this.inferSpeakerGender(spk, ent?.gender || "")
+                });
+            } else {
+                const existing = uniqueSpeakers[speakerIndexByKey.get(key)];
+                if (!existing.gender && ent?.gender) {
+                    existing.gender = this.inferSpeakerGender(spk, ent.gender);
+                }
+            }
+        });
+
+        // Assign alternating target genders to neutral speakers so 2+ characters maximize vocal contrast
+        let maleCount = uniqueSpeakers.filter(s => s.gender === "male").length;
+        let femaleCount = uniqueSpeakers.filter(s => s.gender === "female").length;
+        uniqueSpeakers.forEach(s => {
+            if (!s.gender) {
+                if (femaleCount <= maleCount) {
+                    s.gender = "female";
+                    femaleCount++;
+                } else {
+                    s.gender = "male";
+                    maleCount++;
+                }
+            }
+        });
+
+        const usedUris = new Set();
+        const usedAccentsByGender = { male: new Set(), female: new Set(), unknown: new Set() };
+        const profilesByKey = {};
+        const castList = [];
+
+        const fallbackPitchesFemale = [1.14, 1.24, 1.06, 1.30];
+        const fallbackPitchesMale = [0.84, 0.74, 0.92, 0.68];
+        let fbFemaleIdx = 0;
+        let fbMaleIdx = 0;
+
+        uniqueSpeakers.forEach((sp, idx) => {
+            const palette = this.SPEAKER_PALETTES[idx % this.SPEAKER_PALETTES.length];
+            const overrideKey = `${lessonKey}::${sp.key}`;
+            const overrideUri = this._overrides[overrideKey];
+            let chosen = null;
+
+            if (overrideUri) {
+                chosen = voices.find(v => v.uri === overrideUri) || null;
+            }
+
+            if (!chosen && voices.length > 0) {
+                const wantGender = sp.gender;
+                const usedGenderAccents = usedAccentsByGender[wantGender] || new Set();
+                // 1. Prefer unused voice matching target gender AND new accent (great for 2 males / 2 females!)
+                chosen = voices.find(v => !usedUris.has(v.uri) && v.gender === wantGender && !usedGenderAccents.has(v.accent))
+                    // 2. Any unused voice matching target gender
+                    || voices.find(v => !usedUris.has(v.uri) && v.gender === wantGender)
+                    // 3. Any unused voice with unknown gender
+                    || voices.find(v => !usedUris.has(v.uri) && v.gender === "unknown")
+                    // 4. Any unused English voice at all (guarantees N distinct voice models when OS has >= N)
+                    || voices.find(v => !usedUris.has(v.uri))
+                    // 5. Fallback wrap-around when OS has fewer voices than speakers
+                    || voices[idx % voices.length];
+            }
+
+            let pitch = 1.0;
+            let rateFactor = 1.0;
+            const sharedVoice = Boolean(chosen && usedUris.has(chosen.uri));
+
+            if (chosen) {
+                usedUris.add(chosen.uri);
+                if (usedAccentsByGender[chosen.gender]) usedAccentsByGender[chosen.gender].add(chosen.accent);
+            }
+
+            if (uniqueSpeakers.length >= 2) {
+                if (!chosen || sharedVoice) {
+                    // Device has fewer English voices than speakers -> unmistakable natural pitch separation
+                    if (sp.gender === "male") {
+                        pitch = fallbackPitchesMale[fbMaleIdx++ % fallbackPitchesMale.length];
+                        rateFactor = 0.97;
+                    } else {
+                        pitch = fallbackPitchesFemale[fbFemaleIdx++ % fallbackPitchesFemale.length];
+                        rateFactor = 1.02;
+                    }
+                } else if (chosen.gender !== sp.gender && chosen.gender !== "unknown") {
+                    // Voice gender didn't match speaker gender -> subtle pitch nudge toward target character
+                    pitch = sp.gender === "male" ? 0.88 : 1.12;
+                } else if (idx > 0) {
+                    // Check if an earlier speaker has the same voice gender & accent -> tiny subtle differentiation
+                    const sameGenderAccentBefore = castList.some(c =>
+                        c.voiceObj && chosen && c.voiceObj.gender === chosen.gender && c.voiceObj.accent === chosen.accent
+                    );
+                    if (sameGenderAccentBefore) {
+                        pitch = idx % 2 === 0 ? 1.05 : 0.94;
+                    }
+                }
+            }
+
+            const profile = {
+                index: idx,
+                key: sp.key,
+                name: sp.name,
+                gender: sp.gender,
+                voice: chosen ? chosen.voice : null,
+                voiceObj: chosen || null,
+                voiceLabel: chosen ? this.shortVoiceLabel(chosen.voice) : (sp.gender === "male" ? "Giọng trầm" : "Giọng thanh"),
+                accent: chosen ? chosen.accent : "US",
+                pitch,
+                rateFactor,
+                sharedVoice,
+                palette
+            };
+            profilesByKey[sp.key] = profile;
+            castList.push(profile);
+        });
+
+        // Default single-narrator fallback profile for monologues (no speakers tagged)
+        const defaultVoiceObj = voices[0] || null;
+        const defaultProfile = {
+            index: 0,
+            key: "",
+            name: "",
+            gender: defaultVoiceObj ? defaultVoiceObj.gender : "unknown",
+            voice: defaultVoiceObj ? defaultVoiceObj.voice : null,
+            voiceObj: defaultVoiceObj,
+            voiceLabel: defaultVoiceObj ? this.shortVoiceLabel(defaultVoiceObj.voice) : "Giọng mặc định",
+            accent: defaultVoiceObj ? defaultVoiceObj.accent : "US",
+            pitch: 1.0,
+            rateFactor: 1.0,
+            sharedVoice: false,
+            palette: this.SPEAKER_PALETTES[0]
+        };
+
+        return {
+            lessonKey,
+            isMultiSpeaker: castList.length >= 2,
+            speakers: castList,
+            profilesByKey,
+            defaultProfile,
+            availableVoiceCount: voices.length,
+            getProfile(speakerName) {
+                const k = String(speakerName || "").trim().toLowerCase();
+                return (k && profilesByKey[k]) ? profilesByKey[k] : defaultProfile;
+            }
+        };
+    },
+
+    cycleSpeakerVoice(lessonKey, speakerName, currentUri = "") {
+        const voices = this.getEnglishVoices();
+        if (voices.length <= 1) return null;
+        const k = String(speakerName || "").trim().toLowerCase();
+        if (!k) return null;
+        const curIdx = voices.findIndex(v => v.uri === currentUri);
+        const next = voices[(curIdx + 1 + voices.length) % voices.length];
+        this._overrides[`${lessonKey}::${k}`] = next.uri;
+        return next;
+    },
+
+    applyProfileToUtterance(utterance, profile, baseRate = 1.0) {
+        if (!utterance) return;
+        const p = profile || null;
+        const voice = p && p.voice ? p.voice : _selectPreferredEnglishVoice();
+        const rFactor = (p && Number.isFinite(p.rateFactor)) ? p.rateFactor : 1.0;
+        utterance.lang = (voice && voice.lang) ? voice.lang : "en-US";
+        utterance.rate = Math.max(0.45, Math.min(2.0, (Number(baseRate) || 1.0) * rFactor));
+        utterance.pitch = (p && Number.isFinite(p.pitch)) ? p.pitch : 1.0;
+        if (voice) {
+            try {
+                utterance.voice = voice;
+            } catch (e) {}
+        }
+    }
+};
+
+MultiVoiceTTS.init();
+
+function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback, voiceProfile = null) {
     const token = ++_activeSpeechToken;
     const remaining = String(fullText || "").slice(sliceOffset).trim();
     if (!remaining) {
@@ -12275,19 +12728,24 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     }
 
     const utterance = new SpeechSynthesisUtterance(remaining);
-    utterance.lang = "en-US";
-    utterance.pitch = 1.0; // Preserve natural voice pitch across all playback rates
     const effectiveRate = customRate !== null && customRate !== undefined
         ? Math.min(3.0, Math.max(0.1, Number(customRate) || 1.0))
         : normalizeSpeechRate(speechRate);
-    utterance.rate = effectiveRate;
 
-    const preferred = _selectPreferredEnglishVoice();
-    if (preferred) {
-        try {
-            utterance.voice = preferred;
-        } catch (e) {
-            // Safely fall back to browser default en-US voice if voice object is rejected
+    if (voiceProfile && typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(utterance, voiceProfile, effectiveRate);
+    } else {
+        utterance.lang = "en-US";
+        utterance.pitch = 1.0; // Preserve natural voice pitch across all playback rates
+        utterance.rate = effectiveRate;
+        const preferred = _selectPreferredEnglishVoice();
+        if (preferred) {
+            try {
+                utterance.voice = preferred;
+                if (preferred.lang) utterance.lang = preferred.lang;
+            } catch (e) {
+                // Safely fall back to browser default en-US voice if voice object is rejected
+            }
         }
     }
 
@@ -12297,6 +12755,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
         sliceOffset,
         charIndex: sliceOffset,
         customRate: customRate !== null && customRate !== undefined ? Number(customRate) : null,
+        voiceProfile: voiceProfile || null,
         onEndCallback: typeof onEndCallback === "function" ? onEndCallback : null,
         started: false,
         startedAt: Date.now(),
@@ -12361,7 +12820,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     return true;
 }
 
-function speakText(text, customRate = null, onEndCallback = null) {
+function speakText(text, customRate = null, onEndCallback = null, voiceProfile = null) {
     const cleanText = String(text || "").trim();
     if (!cleanText) {
         if (typeof onEndCallback === "function") onEndCallback();
@@ -12376,7 +12835,7 @@ function speakText(text, customRate = null, onEndCallback = null) {
     _activeSpeechToken++;
     _activeSpeechState = null;
     try { window.speechSynthesis.cancel(); } catch (e) {}
-    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback);
+    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback, voiceProfile);
 }
 
 function stopSpeech() {
@@ -12433,7 +12892,7 @@ function updateSpeechRate(val, opts = {}) {
         _activeSpeechState = null;
         try { window.speechSynthesis.cancel(); } catch (e) {}
         setTimeout(() => {
-            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback);
+            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback, snap.voiceProfile || null);
         }, 40);
     }
 
@@ -15592,6 +16051,101 @@ let listeningAudioRafId = null;
 let listeningActiveWordToken = null;
 let listeningActiveUtterance = null;
 let listeningStartedAt = 0;
+let listeningPlayToken = 0;
+let listeningTurnTimeoutId = null;
+let activeListeningVoiceCast = null;
+
+function getListeningEntries(ex = activeListeningItem) {
+    if (!ex) return [];
+    const tLines = Array.isArray(ex.transcriptLines) && ex.transcriptLines.length ? ex.transcriptLines : null;
+    const rawSents = Array.isArray(ex.sentences) && ex.sentences.length > 0
+        ? ex.sentences
+        : (tLines
+            ? tLines.map(l => String(l?.text || "").trim())
+            : (typeof MultiVoiceTTS !== "undefined"
+                ? MultiVoiceTTS.splitTranscriptIntoLines(ex.audioText || ex.transcript || "")
+                : (String(ex.audioText || ex.transcript || "").trim().match(/[^.!?]+[.!?]+/g) || [])));
+
+    const parseOne = (rawSent, meta) => {
+        if (typeof MultiVoiceTTS !== "undefined") {
+            return MultiVoiceTTS.parseLine(rawSent, meta);
+        }
+        const txt = String(meta?.text || rawSent || "").trim();
+        return { speaker: String(meta?.speaker || "").trim(), gender: String(meta?.gender || "").trim(), text: txt, raw: txt, translationVi: String(meta?.translationVi || "").trim() };
+    };
+
+    if (tLines && (!rawSents.length || tLines.length === rawSents.length)) {
+        return tLines.map((tl, idx) => ({ idx, ...parseOne(rawSents[idx] || tl.text, tl) })).filter(e => e.text);
+    }
+    return rawSents.map((s, idx) => ({ idx, ...parseOne(s, tLines ? tLines[idx] : null) })).filter(e => e.text);
+}
+
+function getActiveListeningVoiceCast(forceRebuild = false) {
+    if (!activeListeningItem) return null;
+    const lessonKey = String(activeListeningItem.id || activeListeningItem.title || "listening");
+    if (!forceRebuild && activeListeningVoiceCast && activeListeningVoiceCast.lessonKey === lessonKey) {
+        return activeListeningVoiceCast;
+    }
+    const entries = getListeningEntries(activeListeningItem);
+    activeListeningVoiceCast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(entries, lessonKey)
+        : { lessonKey, isMultiSpeaker: false, speakers: [], getProfile: () => null };
+    return activeListeningVoiceCast;
+}
+
+function renderListeningVoiceCastBarHtml(voiceCast) {
+    if (!voiceCast || !voiceCast.isMultiSpeaker || !voiceCast.speakers.length) return "";
+    return `
+        <div id="listening-voice-cast-bar" class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-white/10 text-[11px]">
+            <span class="font-bold text-slate-300 shrink-0">🎭 ${voiceCast.speakers.length} nhân vật (${voiceCast.speakers.length} giọng đọc riêng):</span>
+            ${voiceCast.speakers.map(sp => `
+                <button type="button" onclick='cycleListeningSpeakerVoice(${JSON.stringify(sp.name)})' title="Bấm để đổi sang giọng đọc khác cho ${escHtml(sp.name)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${sp.palette.badge} font-bold hover:brightness-125 transition cursor-pointer">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${sp.palette.dot}"></span>
+                    <span>${escHtml(sp.name)}</span>
+                    <span class="opacity-75 font-medium">· ${escHtml(sp.voiceLabel)}</span>
+                </button>
+            `).join("")}
+            <span class="text-[10px] text-slate-500 ml-auto hidden sm:inline">Bấm tên để đổi giọng</span>
+        </div>
+    `;
+}
+
+function refreshListeningVoiceCastBarUI() {
+    if (!activeListeningItem) return;
+    const cast = getActiveListeningVoiceCast(true);
+    const oldBar = document.getElementById("listening-voice-cast-bar");
+    if (!oldBar || !cast) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = renderListeningVoiceCastBarHtml(cast).trim();
+    const newBar = tmp.firstElementChild;
+    if (newBar) oldBar.replaceWith(newBar);
+}
+
+function cycleListeningSpeakerVoice(speakerName) {
+    if (!activeListeningItem || typeof MultiVoiceTTS === "undefined") return;
+    const cast = getActiveListeningVoiceCast();
+    const curProf = cast ? cast.getProfile(speakerName) : null;
+    const nextVoice = MultiVoiceTTS.cycleSpeakerVoice(
+        cast ? cast.lessonKey : String(activeListeningItem.id || "listening"),
+        speakerName,
+        curProf?.voiceObj?.uri || ""
+    );
+    if (!nextVoice) {
+        showToast("Trình duyệt hiện chỉ có 1 giọng tiếng Anh — hệ thống đang tự phân biệt nhân vật bằng cao độ tự nhiên.", "warning");
+        return;
+    }
+    refreshListeningVoiceCastBarUI();
+    showToast(`🎙️ Đã đổi giọng "${speakerName}" → ${MultiVoiceTTS.shortVoiceLabel(nextVoice.voice)}`);
+    if (listeningIsPlaying) {
+        playListeningSequenceFrom(listeningSentenceCursor);
+    }
+}
+
+if (typeof MultiVoiceTTS !== "undefined") {
+    MultiVoiceTTS.onVoicesChanged(() => {
+        if (activeListeningItem) refreshListeningVoiceCastBarUI();
+    });
+}
 
 function renderSentenceWithWordSpans(sentence, sentIdx) {
     const raw = String(sentence || "");
@@ -15639,9 +16193,10 @@ function highlightMainListeningWordAtChar(sentIdx, charIndex) {
 function renderAudioPlayerControls(ex, singleSentenceMode = false) {
     const resolvedUrl = getResolvedAudioUrl(ex);
     const hasExternalUrl = Boolean(resolvedUrl);
-    const sentences = getSentencesOfActiveListening();
+    const entries = getListeningEntries(ex);
+    const sentences = entries.map(e => e.text);
+    const voiceCast = getActiveListeningVoiceCast(true);
     const hasTranscript = Boolean(sentences.length || String(ex.audioText || ex.transcript || "").trim());
-    const tLines = Array.isArray(ex.transcriptLines) && ex.transcriptLines.length ? ex.transcriptLines : null;
     return `
         <div class="p-4 rounded-2xl bg-slate-950/90 border border-white/10 space-y-3">
             ${hasExternalUrl ? `
@@ -15656,6 +16211,7 @@ function renderAudioPlayerControls(ex, singleSentenceMode = false) {
                     <input id="listening-sentence-seek" type="range" min="0" max="${Math.max(0, sentences.length - 1)}" step="1" value="${Math.min(Math.max(0, sentences.length - 1), listeningSentenceCursor)}" oninput="listeningJumpToSentence(Number(this.value), false)" onchange="listeningJumpToSentence(Number(this.value), true)" class="flex-1 accent-cyan-400 cursor-pointer" title="Kéo để tua đến bất kỳ câu nào">
                 </div>
             ` : ""}
+            ${renderListeningVoiceCastBarHtml(voiceCast)}
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <button id="listening-play-toggle-btn" onclick="listeningTogglePlay(${singleSentenceMode})" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-xs shadow-lg">${listeningIsPlaying ? "⏸ Tạm dừng" : "▶ Phát Audio"}</button>
@@ -15676,25 +16232,28 @@ function renderAudioPlayerControls(ex, singleSentenceMode = false) {
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                <span id="listening-player-status">${hasExternalUrl && !hasTranscript ? "Đang dùng trình phát tệp âm thanh gốc của bạn (không tự bịa transcript)" : "Sẵn sàng phát âm thanh (Đồng bộ thực theo sự kiện onstart / onboundary)"}</span>
+                <span id="listening-player-status">${hasExternalUrl && !hasTranscript ? "Đang dùng trình phát tệp âm thanh gốc của bạn (không tự bịa transcript)" : (voiceCast && voiceCast.isMultiSpeaker ? `Sẵn sàng phát đa giọng (${voiceCast.speakers.length} nhân vật — không đọc tên nhân vật)` : "Sẵn sàng phát âm thanh (Đồng bộ thực theo sự kiện onstart / onboundary)")}</span>
                 <div class="flex items-center gap-2">
                     <span id="listening-sentence-indicator"></span>
                     ${!singleSentenceMode && sentences.length ? `<button type="button" onclick="toggleMainListeningLiveSubtitles()" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-bold">📜 Hiện/Ẩn Phụ Đề Phát Sáng</button>` : ""}
                     ${hasTranscript ? `<button onclick="runAIListeningCoach()" class="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/30 text-violet-200 font-bold">🤖 AI Giải thích cụm từ khó</button>` : ""}
                 </div>
             </div>
-            ${!singleSentenceMode && sentences.length ? `
+            ${!singleSentenceMode && entries.length ? `
                 <div id="main-listening-live-subtitles" onwheel="listeningUserScrollUntil = Date.now() + 4000" ontouchmove="listeningUserScrollUntil = Date.now() + 4000" class="${listeningLiveSubOpen ? "" : "hidden"} pt-2 border-t border-white/10 space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs">
-                    ${sentences.map((s, idx) => {
-                        const viLine = tLines && tLines[idx]?.translationVi ? tLines[idx].translationVi : "";
+                    ${entries.map((entry, idx) => {
+                        const prof = voiceCast && entry.speaker ? voiceCast.getProfile(entry.speaker) : null;
+                        const speakerTag = voiceCast && voiceCast.isMultiSpeaker && entry.speaker
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${prof?.palette?.badge || "bg-cyan-500/15 text-cyan-300 border-cyan-500/35"} shrink-0 mr-1.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${prof?.palette?.dot || "#22d3ee"}"></span>${escHtml(entry.speaker)}</span>`
+                            : "";
                         return `
                             <div id="main-lis-trow-${idx}" data-main-lis-trow="${idx}" onclick="listeningJumpToSentence(${idx}, true)" class="cursor-pointer p-2.5 rounded-xl border border-white/5 bg-slate-900/70 hover:border-cyan-500/40 transition-all duration-200">
                                 <div class="flex items-start gap-2">
                                     <span class="main-lis-dot hidden text-cyan-300 animate-pulse shrink-0">🔊</span>
                                     <span class="text-[10px] font-mono text-slate-500 shrink-0 mt-0.5">${idx + 1}.</span>
                                     <div class="flex-1 min-w-0">
-                                        <p class="text-slate-200 leading-relaxed">${renderSentenceWithWordSpans(s, idx)}</p>
-                                        ${viLine ? `<p class="text-[11px] text-slate-400 italic mt-0.5">${escHtml(viLine)}</p>` : ""}
+                                        <p class="text-slate-200 leading-relaxed">${speakerTag}${renderSentenceWithWordSpans(entry.text, idx)}</p>
+                                        ${entry.translationVi ? `<p class="text-[11px] text-slate-400 italic mt-0.5">${escHtml(entry.translationVi)}</p>` : ""}
                                     </div>
                                 </div>
                             </div>
@@ -15786,19 +16345,14 @@ function changeListeningSpeed(val) {
 }
 
 function getSentencesOfActiveListening() {
-    if (!activeListeningItem) return [];
-    if (Array.isArray(activeListeningItem.sentences) && activeListeningItem.sentences.length > 0) {
-        return activeListeningItem.sentences;
-    }
-    const raw = String(activeListeningItem.audioText || activeListeningItem.transcript || "").trim();
-    if (!raw) return [];
-    return raw.match(/[^.!?]+[.!?]+/g) || [raw];
+    return getListeningEntries(activeListeningItem).map(e => e.text);
 }
 
 function listeningPlayAudio(singleSentenceMode = false) {
     if (!activeListeningItem) return;
     const extAudio = document.getElementById("ext-audio-el");
-    const sentences = getSentencesOfActiveListening();
+    const entries = getListeningEntries(activeListeningItem);
+    const sentences = entries.map(e => e.text);
     if (extAudio && sentences.length === 0) {
         extAudio.playbackRate = listeningSpeed;
         extAudio.play().catch(() => showToast("Không thể tự phát audio; hãy bấm nút Play trên trình phát.", "warning"));
@@ -15814,12 +16368,15 @@ function listeningPlayAudio(singleSentenceMode = false) {
     }
 
     if (singleSentenceMode) {
-        const sent = sentences[dictationIdx] || "";
+        const entry = entries[dictationIdx] || { speaker: "", text: "" };
+        const cast = getActiveListeningVoiceCast();
+        const profile = cast ? cast.getProfile(entry.speaker) : null;
+        const spkTag = cast && cast.isMultiSpeaker && entry.speaker ? ` • ${entry.speaker}` : "";
         const stEl = document.getElementById("listening-player-status");
-        if (stEl) stEl.textContent = `🔊 Đang phát câu ${dictationIdx + 1}/${sentences.length} (${listeningSpeed}x)...`;
-        speakText(sent, listeningSpeed, () => {
-            if (stEl) stEl.textContent = `Đã phát xong câu ${dictationIdx + 1}/${sentences.length}.`;
-        });
+        if (stEl) stEl.textContent = `🔊 Đang phát câu ${dictationIdx + 1}/${sentences.length}${spkTag} (${listeningSpeed}x)...`;
+        speakText(entry.text, listeningSpeed, () => {
+            if (stEl) stEl.textContent = `Đã phát xong câu ${dictationIdx + 1}/${sentences.length}${spkTag}.`;
+        }, profile);
         return;
     }
 
@@ -15828,11 +16385,16 @@ function listeningPlayAudio(singleSentenceMode = false) {
 }
 
 function playListeningSequenceFrom(startIdx) {
-    const sentences = getSentencesOfActiveListening();
+    if (listeningTurnTimeoutId) {
+        clearTimeout(listeningTurnTimeoutId);
+        listeningTurnTimeoutId = null;
+    }
+    const entries = getListeningEntries(activeListeningItem);
     const toggleBtn = document.getElementById("listening-play-toggle-btn");
-    if (!listeningIsPlaying || startIdx >= sentences.length) {
+    if (!listeningIsPlaying || startIdx >= entries.length) {
         listeningIsPlaying = false;
         listeningActiveUtterance = null;
+        listeningPlayToken++;
         listeningSentenceCursor = 0;
         clearMainListeningWordHighlights();
         highlightMainListeningSentence(-1, { skipScroll: true });
@@ -15841,48 +16403,69 @@ function playListeningSequenceFrom(startIdx) {
         if (stEl) stEl.textContent = "✅ Đã phát hết đoạn nghe.";
         return;
     }
+    const myToken = ++listeningPlayToken;
+    const entry = entries[startIdx];
+    const cast = getActiveListeningVoiceCast();
+    const profile = cast ? cast.getProfile(entry.speaker) : null;
+    const spkLabel = cast && cast.isMultiSpeaker && entry.speaker ? ` • ${entry.speaker}` : "";
+
     listeningSentenceCursor = startIdx;
     highlightMainListeningSentence(startIdx);
     if (toggleBtn) toggleBtn.textContent = "⏸ Tạm dừng";
     const stEl = document.getElementById("listening-player-status");
     const indEl = document.getElementById("listening-sentence-indicator");
-    if (stEl) stEl.textContent = `🔊 Đang phát câu ${startIdx + 1}/${sentences.length} (${listeningSpeed}x)...`;
-    if (indEl) indEl.textContent = `Câu ${startIdx + 1} / ${sentences.length}`;
+    if (stEl) stEl.textContent = `🔊 Đang phát câu ${startIdx + 1}/${entries.length}${spkLabel} (${listeningSpeed}x)...`;
+    if (indEl) indEl.textContent = `Câu ${startIdx + 1} / ${entries.length}${spkLabel}`;
 
     // Real event-driven SpeechSynthesis (onstart + onboundary word highlight + onend) — ZERO fake setInterval!
-    const textToSpeak = String(sentences[startIdx] || "").trim();
+    // Speaks ONLY entry.text (NEVER speaks "Ben:" / "Maya:" speaker prefixes aloud!)
+    const textToSpeak = String(entry.text || "").trim();
     if (!("speechSynthesis" in window) || !textToSpeak) {
-        if (listeningIsPlaying) playListeningSequenceFrom(startIdx + 1);
+        if (listeningIsPlaying && myToken === listeningPlayToken) playListeningSequenceFrom(startIdx + 1);
         return;
     }
     try { window.speechSynthesis.cancel(); } catch {}
     const utt = new SpeechSynthesisUtterance(textToSpeak);
-    utt.lang = "en-US";
-    utt.rate = Math.max(0.5, Math.min(1.6, Number(listeningSpeed) || 1.0));
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const enVoice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-    if (enVoice) utt.voice = enVoice;
+    const clampedRate = Math.max(0.5, Math.min(1.6, Number(listeningSpeed) || 1.0));
+    if (typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(utt, profile, clampedRate);
+    } else {
+        utt.lang = "en-US";
+        utt.rate = clampedRate;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const enVoice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+        if (enVoice) utt.voice = enVoice;
+    }
 
     listeningActiveUtterance = utt;
     utt.onstart = () => {
-        if (listeningActiveUtterance !== utt) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
         highlightMainListeningSentence(startIdx);
     };
     utt.onboundary = (e) => {
-        if (listeningActiveUtterance !== utt || !listeningIsPlaying) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken || !listeningIsPlaying) return;
         if (!e.name || e.name === "word") {
             highlightMainListeningWordAtChar(startIdx, Number(e.charIndex) || 0);
         }
     };
     utt.onend = () => {
-        if (listeningActiveUtterance !== utt) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
         clearMainListeningWordHighlights();
         if (listeningIsPlaying) {
-            playListeningSequenceFrom(startIdx + 1);
+            const nextEntry = entries[startIdx + 1];
+            const speakerChanged = Boolean(nextEntry && entry.speaker && nextEntry.speaker && entry.speaker.toLowerCase() !== nextEntry.speaker.toLowerCase());
+            const pauseMs = speakerChanged ? 220 : 80;
+            listeningTurnTimeoutId = setTimeout(() => {
+                listeningTurnTimeoutId = null;
+                if (listeningIsPlaying && myToken === listeningPlayToken) {
+                    playListeningSequenceFrom(startIdx + 1);
+                }
+            }, pauseMs);
         }
     };
-    utt.onerror = () => {
-        if (listeningActiveUtterance !== utt) return;
+    utt.onerror = (ev) => {
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
         clearMainListeningWordHighlights();
         if (listeningIsPlaying) {
             listeningIsPlaying = false;
@@ -15975,6 +16558,11 @@ function listeningReplayAudio(singleSentenceMode = false) {
 function listeningStopAudio() {
     listeningIsPlaying = false;
     listeningActiveUtterance = null;
+    listeningPlayToken++;
+    if (listeningTurnTimeoutId) {
+        clearTimeout(listeningTurnTimeoutId);
+        listeningTurnTimeoutId = null;
+    }
     if (listeningAudioSyncAbort) {
         try { listeningAudioSyncAbort.abort(); } catch {}
         listeningAudioSyncAbort = null;
@@ -16004,6 +16592,7 @@ function openListeningExercise(id, customItem = null) {
     clearInterval(fullTestTimerId);
     listeningStopAudio();
     activeListeningItem = ex;
+    activeListeningVoiceCast = null;
     listeningSentenceCursor = 0;
     listeningStartedAt = Date.now();
 
@@ -16516,12 +17105,23 @@ function finalizeListeningCompletion(scorePct, meta = {}) {
     const trBox = document.getElementById("listening-transcript-box");
     if (trBox) {
         trBox.classList.remove("hidden");
+        const entries = getListeningEntries(activeListeningItem);
+        const cast = getActiveListeningVoiceCast();
+        const transcriptBodyHtml = (cast && cast.isMultiSpeaker && entries.length)
+            ? `<div class="space-y-1.5 text-sm text-slate-200 leading-relaxed">${entries.map(e => {
+                const prof = cast.getProfile(e.speaker);
+                const tag = e.speaker
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${prof?.palette?.badge || "bg-cyan-500/15 text-cyan-300 border-cyan-500/35"} mr-1.5">${escHtml(e.speaker)}</span>`
+                    : "";
+                return `<p>${tag}${escHtml(e.text)}</p>`;
+            }).join("")}</div>`
+            : `<p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escHtml(activeListeningItem.transcript)}</p>`;
         trBox.innerHTML = `
             <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">📜 Transcript bài nghe (Mở khóa sau khi hoàn thành)</span>
                 <button onclick="listeningReplayAudio(false)" class="text-xs font-bold text-violet-300 hover:underline">🔊 Nghe lại toàn bài</button>
             </div>
-            <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escHtml(activeListeningItem.transcript)}</p>
+            ${transcriptBodyHtml}
         `;
     }
 
@@ -22632,12 +23232,21 @@ function submitAdminCMSImport() {
             questions: qText ? [{ type: "short_answer", question: qText, answer: qAns || "True", explanation: "Câu hỏi do người học tự biên soạn." }] : []
         };
     } else if (skill === "listening") {
-        const sents = (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+        const rawLines = (typeof MultiVoiceTTS !== "undefined")
+            ? MultiVoiceTTS.splitTranscriptIntoLines(body)
+            : (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+        const parsed = rawLines.map(ln => (typeof MultiVoiceTTS !== "undefined")
+            ? MultiVoiceTTS.parseLine(ln)
+            : { speaker: "", gender: "", text: ln, translationVi: "" }
+        ).filter(l => l.text);
         payload = {
             type: qText ? "multiple_choice" : "dictation",
             transcript: body,
-            audioText: body,
-            sentences: sents,
+            audioText: parsed.map(l => l.text).join(" "),
+            sentences: parsed.map(l => l.text),
+            transcriptLines: parsed.some(l => l.speaker)
+                ? parsed.map(l => ({ speaker: l.speaker, gender: l.gender, text: l.text, translationVi: "" }))
+                : undefined,
             questions: qText ? [{ question: qText, options: [qAns || "Yes", "No", "Not mentioned"], answer: qAns || "Yes", explanationVi: "Đáp án do người học thiết lập." }] : []
         };
     } else if (skill === "writing") {
@@ -22783,24 +23392,41 @@ function confirmSaveAIGeneratedContent() {
     let payload = { ...rawPayload };
 
     if (skill === "listening") {
-        const transcriptLines = Array.isArray(rawPayload.transcriptLines) && rawPayload.transcriptLines.length
-            ? rawPayload.transcriptLines.map(ln => ({
+        const normCmsLine = (ln) => {
+            if (typeof MultiVoiceTTS !== "undefined") {
+                const p = MultiVoiceTTS.parseLine(typeof ln === "string" ? ln : (ln?.text || ""), typeof ln === "object" ? ln : null);
+                return { speaker: p.speaker, gender: p.gender, text: p.text, translationVi: p.translationVi };
+            }
+            return {
                 speaker: String(ln?.speaker || "").trim(),
+                gender: String(ln?.gender || "").trim().toLowerCase(),
                 text: String(ln?.text || ln || "").trim(),
                 translationVi: String(ln?.translationVi || "").trim()
-            })).filter(ln => ln.text)
+            };
+        };
+        let transcriptLines = Array.isArray(rawPayload.transcriptLines) && rawPayload.transcriptLines.length
+            ? rawPayload.transcriptLines.map(normCmsLine).filter(ln => ln.text)
             : [];
-        const transcript = String(rawPayload.transcript || rawPayload.audioText || fallbackText || transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")).trim();
-        const sentences = Array.isArray(rawPayload.sentences) && rawPayload.sentences.length
-            ? rawPayload.sentences.map(s => String(s || "").trim()).filter(Boolean)
-            : (transcriptLines.length
-                ? transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text)
-                : (transcript.split(/\n+/).map(s => s.trim()).filter(Boolean)));
+        const rawTranscript = String(rawPayload.transcript || rawPayload.audioText || fallbackText || transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")).trim();
+        if (!transcriptLines.length && rawTranscript) {
+            const splitParts = typeof MultiVoiceTTS !== "undefined"
+                ? MultiVoiceTTS.splitTranscriptIntoLines(rawTranscript)
+                : rawTranscript.split(/\n+/).map(s => s.trim()).filter(Boolean);
+            transcriptLines = splitParts.map(normCmsLine).filter(ln => ln.text);
+        }
+        const sentences = transcriptLines.length
+            ? transcriptLines.map(l => l.text)
+            : (Array.isArray(rawPayload.sentences) && rawPayload.sentences.length
+                ? rawPayload.sentences.map(s => normCmsLine(s).text).filter(Boolean)
+                : rawTranscript.split(/\n+/).map(s => s.trim()).filter(Boolean));
+        const transcript = transcriptLines.length
+            ? transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")
+            : rawTranscript;
         payload = {
             ...rawPayload,
             type: rawPayload.type || "multiple_choice",
             transcript,
-            audioText: transcript,
+            audioText: sentences.join(" "),
             sentences,
             transcriptLines,
             questions: normalizeCmsMcqQuestions(rawPayload.questions || rawPayload.exercises)
@@ -22992,24 +23618,43 @@ function speakPdfDialogueMultiVoice(btn) {
     if (!raw || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const lines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
-    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
-    const speakerMap = new Map();
+    const parsedEntries = lines.map((ln, idx) => {
+        if (typeof MultiVoiceTTS !== "undefined") {
+            const p = MultiVoiceTTS.parseLine(ln);
+            return {
+                speaker: p.speaker || `Speaker ${(idx % 2) + 1}`,
+                gender: p.gender || "",
+                text: p.text
+            };
+        }
+        const m = ln.match(/^([A-Za-z0-9\s]{1,22}):\s*(.+)$/);
+        return {
+            speaker: m ? m[1].trim() : `Speaker ${(idx % 2) + 1}`,
+            gender: "",
+            text: m ? m[2].trim() : ln
+        };
+    }).filter(e => e.text);
+
+    const cast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(parsedEntries, "pdf-dialogue")
+        : null;
+    const fallbackVoices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
     let idx = 0;
 
     const speakNext = () => {
-        if (idx >= lines.length) return;
-        const ln = lines[idx++];
-        const m = ln.match(/^([A-Za-z0-9\s]{1,22}):\s*(.+)$/);
-        const speaker = m ? m[1].trim().toLowerCase() : `line_${idx % 2}`;
-        const content = m ? m[2].trim() : ln;
-        if (!speakerMap.has(speaker)) speakerMap.set(speaker, speakerMap.size);
-        const sIdx = speakerMap.get(speaker);
-        const u = new SpeechSynthesisUtterance(content);
-        u.lang = "en-US";
-        u.rate = (typeof speechRate === "number" ? speechRate : 1.0);
-        u.pitch = sIdx % 2 === 0 ? 1.12 : 0.86;
-        if (voices.length > 1) u.voice = voices[sIdx % voices.length];
-        u.onend = speakNext;
+        if (idx >= parsedEntries.length) return;
+        const entry = parsedEntries[idx++];
+        const u = new SpeechSynthesisUtterance(entry.text);
+        const rate = (typeof speechRate === "number" ? speechRate : 1.0);
+        if (cast && typeof MultiVoiceTTS !== "undefined") {
+            MultiVoiceTTS.applyProfileToUtterance(u, cast.getProfile(entry.speaker), rate);
+        } else {
+            u.lang = "en-US";
+            u.rate = rate;
+            u.pitch = (idx % 2 === 1) ? 1.12 : 0.86;
+            if (fallbackVoices.length > 1) u.voice = fallbackVoices[(idx - 1) % fallbackVoices.length];
+        }
+        u.onend = () => setTimeout(speakNext, 160);
         window.speechSynthesis.speak(u);
     };
     speakNext();
@@ -26788,28 +27433,42 @@ function lmsSpeakTtsLine(idx, myToken) {
     lmsHighlightTranscriptRow(idx, true);
 
     const ln = lines[idx];
+    const parsedLn = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.parseLine(ln.text, ln)
+        : { speaker: ln.speaker || "", gender: ln.gender || "", text: ln.text };
+    const spokenText = parsedLn.text || ln.text;
+    const activeSpeaker = parsedLn.speaker || ln.speaker || "";
+
     const stEl = document.getElementById("lms-tts-status");
     if (stEl) {
-        const spk = ln.speaker ? ` • ${ln.speaker}` : "";
+        const spk = activeSpeaker ? ` • ${activeSpeaker}` : "";
         stEl.textContent = `🔊 Đang đọc câu ${idx + 1}/${lines.length}${spk} (${lmsAudioState.rate}x)`;
     }
 
-    // Distinct voice & pitch per speaker name so dialogues sound natural!
-    const speakerOrder = [];
-    lines.forEach(item => {
-        const k = (item.speaker || "narrator").toLowerCase();
-        if (!speakerOrder.includes(k)) speakerOrder.push(k);
-    });
-    const spIdx = Math.max(0, speakerOrder.indexOf((ln.speaker || "narrator").toLowerCase()));
-    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+    // Distinct gender-aware voice & natural pitch per character via MultiVoiceTTS (never reads speaker name aloud)
+    const castEntries = lines.map(item => (typeof MultiVoiceTTS !== "undefined" ? MultiVoiceTTS.parseLine(item.text, item) : item));
+    const cast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(castEntries, `lms-${lmsAudioState.lessonId || "lesson"}`)
+        : null;
 
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(ln.text);
-    u.lang = "en-US";
-    u.rate = lmsAudioState.rate;
+    const u = new SpeechSynthesisUtterance(spokenText);
     u.volume = lmsAudioState.muted ? 0 : lmsAudioState.volume;
-    u.pitch = spIdx % 2 === 0 ? 1.08 : 0.88;
-    if (voices.length > 1) u.voice = voices[spIdx % voices.length];
+    if (cast && typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(u, cast.getProfile(activeSpeaker), lmsAudioState.rate);
+    } else {
+        const speakerOrder = [];
+        lines.forEach(item => {
+            const k = (item.speaker || "narrator").toLowerCase();
+            if (!speakerOrder.includes(k)) speakerOrder.push(k);
+        });
+        const spIdx = Math.max(0, speakerOrder.indexOf((activeSpeaker || "narrator").toLowerCase()));
+        const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+        u.lang = "en-US";
+        u.rate = lmsAudioState.rate;
+        u.pitch = spIdx % 2 === 0 ? 1.08 : 0.88;
+        if (voices.length > 1) u.voice = voices[spIdx % voices.length];
+    }
 
     u.onstart = () => {
         if (myToken === lmsAudioState.runToken && lmsAudioState.isPlaying) {
@@ -30206,24 +30865,32 @@ const LearningHub = {
                 })).filter(kv => kv.word);
                 record.questions = qs;
             } else if (skill === "listening") {
-                let tLines = Array.isArray(d.transcriptLines)
-                    ? d.transcriptLines.map(ln => ({
+                const normalizeLine = (ln) => {
+                    if (typeof MultiVoiceTTS !== "undefined") {
+                        const p = MultiVoiceTTS.parseLine(typeof ln === "string" ? ln : (ln?.text || ""), typeof ln === "object" ? ln : null);
+                        return { speaker: p.speaker, gender: p.gender, text: p.text, translationVi: p.translationVi };
+                    }
+                    return {
                         speaker: String(ln?.speaker || "").trim(),
+                        gender: String(ln?.gender || "").trim().toLowerCase(),
                         text: String(ln?.text || ln || "").trim(),
                         translationVi: String(ln?.translationVi || "").trim()
-                    })).filter(l => l.text)
+                    };
+                };
+                let tLines = Array.isArray(d.transcriptLines)
+                    ? d.transcriptLines.map(normalizeLine).filter(l => l.text)
                     : [];
                 if (!tLines.length && d.transcript) {
-                    tLines = String(d.transcript).split(/\n+/).map(s => s.trim()).filter(Boolean).map(line => {
-                        const m = line.match(/^([A-Za-z][A-Za-z0-9.\s]{0,22}):\s*(.+)$/);
-                        return m ? { speaker: m[1].trim(), text: m[2].trim(), translationVi: "" } : { speaker: "", text: line, translationVi: "" };
-                    });
+                    const rawParts = typeof MultiVoiceTTS !== "undefined"
+                        ? MultiVoiceTTS.splitTranscriptIntoLines(d.transcript)
+                        : String(d.transcript).split(/\n+/).map(s => s.trim()).filter(Boolean);
+                    tLines = rawParts.map(line => normalizeLine(line)).filter(l => l.text);
                 }
                 record.type = "multiple_choice";
                 record.transcriptLines = tLines;
                 record.transcript = tLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n");
-                record.audioText = record.transcript;
-                record.sentences = tLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text);
+                record.audioText = tLines.map(l => l.text).join(" ");
+                record.sentences = tLines.map(l => l.text);
                 record.questions = qs;
             } else if (skill === "writing") {
                 const rubricList = Array.isArray(d.rubricVi) ? d.rubricVi.filter(Boolean) : [];
@@ -33281,7 +33948,13 @@ function openCustomListeningExercise() {
         showToast("Vui lòng dán transcript hoặc lời thoại để hệ thống phát âm luyện nghe!", "error");
         return;
     }
-    const sents = (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+    const rawLines = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.splitTranscriptIntoLines(body)
+        : (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+    const parsedLines = rawLines.map(ln => (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.parseLine(ln)
+        : { speaker: "", gender: "", text: ln, translationVi: "" }
+    ).filter(l => l.text);
     const customId = "custom-l-" + Date.now();
     const customItem = {
         id: customId,
@@ -33289,9 +33962,12 @@ function openCustomListeningExercise() {
         level: "B1",
         type: "dictation",
         topic: "Tài liệu của tôi",
-        audioText: body,
+        audioText: parsedLines.map(l => l.text).join(" "),
         transcript: body,
-        sentences: sents,
+        sentences: parsedLines.map(l => l.text),
+        transcriptLines: parsedLines.some(l => l.speaker)
+            ? parsedLines.map(l => ({ speaker: l.speaker, gender: l.gender, text: l.text, translationVi: "" }))
+            : undefined,
         questions: []
     };
     window.lastCustomListeningExercise = customItem;
@@ -33321,6 +33997,7 @@ function openCustomSpeakingTopic() {
     window.lastCustomSpeakingTopic = customTopic;
     openTopicSpeakingWorkspace(customId, customTopic);
 }
+
 </script>
 </body>
 </html>

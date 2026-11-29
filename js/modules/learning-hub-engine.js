@@ -735,24 +735,32 @@ const LearningHub = {
                 })).filter(kv => kv.word);
                 record.questions = qs;
             } else if (skill === "listening") {
-                let tLines = Array.isArray(d.transcriptLines)
-                    ? d.transcriptLines.map(ln => ({
+                const normalizeLine = (ln) => {
+                    if (typeof MultiVoiceTTS !== "undefined") {
+                        const p = MultiVoiceTTS.parseLine(typeof ln === "string" ? ln : (ln?.text || ""), typeof ln === "object" ? ln : null);
+                        return { speaker: p.speaker, gender: p.gender, text: p.text, translationVi: p.translationVi };
+                    }
+                    return {
                         speaker: String(ln?.speaker || "").trim(),
+                        gender: String(ln?.gender || "").trim().toLowerCase(),
                         text: String(ln?.text || ln || "").trim(),
                         translationVi: String(ln?.translationVi || "").trim()
-                    })).filter(l => l.text)
+                    };
+                };
+                let tLines = Array.isArray(d.transcriptLines)
+                    ? d.transcriptLines.map(normalizeLine).filter(l => l.text)
                     : [];
                 if (!tLines.length && d.transcript) {
-                    tLines = String(d.transcript).split(/\n+/).map(s => s.trim()).filter(Boolean).map(line => {
-                        const m = line.match(/^([A-Za-z][A-Za-z0-9.\s]{0,22}):\s*(.+)$/);
-                        return m ? { speaker: m[1].trim(), text: m[2].trim(), translationVi: "" } : { speaker: "", text: line, translationVi: "" };
-                    });
+                    const rawParts = typeof MultiVoiceTTS !== "undefined"
+                        ? MultiVoiceTTS.splitTranscriptIntoLines(d.transcript)
+                        : String(d.transcript).split(/\n+/).map(s => s.trim()).filter(Boolean);
+                    tLines = rawParts.map(line => normalizeLine(line)).filter(l => l.text);
                 }
                 record.type = "multiple_choice";
                 record.transcriptLines = tLines;
                 record.transcript = tLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n");
-                record.audioText = record.transcript;
-                record.sentences = tLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text);
+                record.audioText = tLines.map(l => l.text).join(" ");
+                record.sentences = tLines.map(l => l.text);
                 record.questions = qs;
             } else if (skill === "writing") {
                 const rubricList = Array.isArray(d.rubricVi) ? d.rubricVi.filter(Boolean) : [];

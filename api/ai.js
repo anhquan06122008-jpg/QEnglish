@@ -991,11 +991,12 @@ Return JSON:
 
         const skillSchemaHint = skill === "listening"
             ? `Write a natural, engaging 8-12 line English dialogue or podcast/news broadcast (inspired by BBC / NPR / real-life conversations) about "${topic}" at level ${level}.
+If it is a dialogue with 2 or more characters, give each character a distinct name and gender ("male" or "female", mixing genders when natural so TTS assigns distinct voices).
 Include BOTH:
 - "transcript": full multi-line script with clear speaker names (e.g. "Host: ...\\nMaya: ...")
-- "audioText": same script for TTS playback
-- "sentences": array of each individual line (8-12 strings)
-- "transcriptLines": [{"speaker": "Host", "text": "Line text in English", "translationVi": "Bản dịch tiếng Việt tự nhiên"}]
+- "audioText": spoken dialogue text without speaker prefixes
+- "sentences": array of each individual spoken line WITHOUT speaker name prefixes (8-12 strings)
+- "transcriptLines": [{"speaker": "Host", "gender": "male|female", "text": "Spoken English ONLY (do NOT include 'Host:' inside text)", "translationVi": "Bản dịch tiếng Việt tự nhiên"}]
 - "questions": ${count} listening comprehension MCQs with 4 options and EXACT matching "answer" string (NOT just a letter) + Vietnamese "explanation".`
             : skill === "reading"
                 ? `Write an original 260-380 word multi-paragraph English article (international press / BBC / National Geographic / academic magazine style) about "${topic}" at level ${level}.
@@ -1487,7 +1488,7 @@ Write an original multi-paragraph passage calibrated strictly to ${cefrLevel} (A
 Include keyVocab (5-8 words appropriate to ${cefrLevel}) and EXACTLY ${count} non-duplicate comprehension questions (MCQ/TFNG/Fill-in/Matching/Short Answer per ${exerciseType}). Every MCQ/TFNG "answer" MUST equal one of "options" EXACTLY.`
             : skill === "listening"
                 ? `Generate a complete ${cefrLevel} Listening exercise (${count} questions, type preference: ${exerciseType}) on topic "${topic}".
-Write a realistic ${cefrLevel} dialogue or monologue of 8-14 lines in "transcriptLines": [{"speaker":"Host|Maya|...","text":"...","translationVi":"..."}] AND EXACTLY ${count} comprehension questions grounded ONLY in the transcript. Every MCQ/TFNG "answer" MUST equal one of "options" EXACTLY.`
+Write a realistic ${cefrLevel} dialogue (with 2-3 distinct speakers of mixed genders when appropriate) or monologue of 8-14 lines in "transcriptLines": [{"speaker":"Ben|Maya|Host|...","gender":"male|female","text":"ONLY the spoken English sentence — NEVER put 'Ben:' or speaker name inside text!","translationVi":"..."}] AND EXACTLY ${count} comprehension questions grounded ONLY in the transcript. Every MCQ/TFNG "answer" MUST equal one of "options" EXACTLY.`
                 : skill === "writing"
                     ? `Generate a complete ${cefrLevel} Writing exercise (type: ${exerciseType}) on topic "${topic}".
 Include clear English & Vietnamese prompts, target word count appropriate to ${cefrLevel}, 3-4 target grammar structures, 6-8 ${cefrLevel} vocabulary hints, grading rubric checklist in Vietnamese, a high-quality ${cefrLevel} modelAnswer, AND ${Math.min(count, 8)} warm-up guided practice items in "questions" (sentence_building / error_correction / translation).`
@@ -1503,7 +1504,7 @@ Include a short intro ("intro"), thorough Vietnamese explanation ("explanation")
         const compactSchema = skill === "reading"
             ? `{"title":"","cefrLevel":"${cefrLevel}","difficulty":"${difficulty}","topic":"${topic}","passage":"","keyVocab":[{"word":"","ipa":"","vi":""}],"questions":[{"type":"mcq|tfng|fill_blank|short_answer","question":"","options":["..."],"answer":"","acceptableAnswers":[],"explanationVi":"","paragraphRef":1}]}`
             : skill === "listening"
-                ? `{"title":"","cefrLevel":"${cefrLevel}","difficulty":"${difficulty}","topic":"${topic}","transcriptLines":[{"speaker":"","text":"","translationVi":""}],"questions":[{"type":"mcq|tfng|fill_blank|short_answer","question":"","options":["..."],"answer":"","acceptableAnswers":[],"explanationVi":""}]}`
+                ? `{"title":"","cefrLevel":"${cefrLevel}","difficulty":"${difficulty}","topic":"${topic}","transcriptLines":[{"speaker":"","gender":"male|female","text":"","translationVi":""}],"questions":[{"type":"mcq|tfng|fill_blank|short_answer","question":"","options":["..."],"answer":"","acceptableAnswers":[],"explanationVi":""}]}`
                 : skill === "writing"
                     ? `{"title":"","cefrLevel":"${cefrLevel}","difficulty":"${difficulty}","topic":"${topic}","taskType":"${exerciseType}","prompt":"","promptVi":"","sourceTextVi":"","minWords":100,"maxWords":220,"timeLimit":25,"targetStructures":[""],"keyVocab":[""],"rubricVi":[""],"modelAnswer":"","questions":[{"type":"rewrite|fill_blank|mcq","question":"","options":[],"answer":"","explanationVi":""}]}`
                     : skill === "speaking"
@@ -1635,7 +1636,7 @@ Return STRICT JSON:
                 ? `Build a COMPLETE standalone Listening Exercise #${exerciseNumber}:
 - "title": Engaging Listening title (e.g. "Exercise ${exerciseNumber} — Podcast / Dialogue: ...")
 - "sourceTag": Short transparent label (e.g. "AI • Multi-Voice Script grounded in PDF Unit")
-- "transcriptLines": 8-12 realistic, natural conversational or broadcast lines: [{"speaker": "Host"|"Alex"|"Dr. Maya"|etc., "text": "Natural spoken English sentence(s)", "translationVi": "Dịch tiếng Việt tự nhiên"}]
+- "transcriptLines": 8-12 realistic, natural conversational or broadcast lines with distinct speakers (mix male/female genders for dialogues): [{"speaker": "Host"|"Alex"|"Dr. Maya"|etc., "gender": "male"|"female", "text": "Natural spoken English sentence(s) ONLY — NEVER prefix speaker name inside text", "translationVi": "Dịch tiếng Việt tự nhiên"}]
 - "transcript": Full transcript joined with "\\n" as "Speaker: text"
 - "questions": 6 listening comprehension questions (mix of mcq, tfng, fill_blank) grounded strictly in the transcript. Every MCQ/TFNG "answer" MUST equal one of "options" EXACTLY, with "evidenceQuote" and detailed Vietnamese "explanationVi".`
                 : skill === "writing"
@@ -1678,7 +1679,7 @@ Return STRICT JSON:
         const compactJsonTemplate = skill === "reading"
             ? `{"title":"Exercise ${exerciseNumber} — ...","sourceTag":"...","level":"${level}","sourcePage":${sourcePage},"passage":"...","keyVocab":[{"term":"","ipa":"","meaningVi":""}],"questions":[{"type":"mcq|tfng|fill_blank","question":"","options":["..."],"answer":"","explanationVi":"","evidenceQuote":""}]}`
             : skill === "listening"
-                ? `{"title":"Exercise ${exerciseNumber} — ...","sourceTag":"...","level":"${level}","sourcePage":${sourcePage},"transcriptLines":[{"speaker":"Host","text":"...","translationVi":"..."}],"questions":[{"type":"mcq|tfng|fill_blank","question":"","options":["..."],"answer":"","explanationVi":"","evidenceQuote":""}]}`
+                ? `{"title":"Exercise ${exerciseNumber} — ...","sourceTag":"...","level":"${level}","sourcePage":${sourcePage},"transcriptLines":[{"speaker":"Host","gender":"male","text":"...","translationVi":"..."}],"questions":[{"type":"mcq|tfng|fill_blank","question":"","options":["..."],"answer":"","explanationVi":"","evidenceQuote":""}]}`
                 : skill === "writing"
                     ? `{"title":"Exercise ${exerciseNumber} — ...","sourceTag":"...","level":"${level}","sourcePage":${sourcePage},"taskType":"paragraph","promptVi":"...","promptEn":"...","sourceTextVi":"","targetStructures":["..."],"keyVocab":["..."],"modelAnswer":"..."}`
                     : skill === "speaking"

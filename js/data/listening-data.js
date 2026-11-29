@@ -214,6 +214,25 @@ const LISTENING_EXERCISES = [
       'Very good. Do you have any questions for us?',
       'Yes, I would like to know more about the opportunities for professional development and training within the company.'
     ],
+    transcriptLines: [
+      { speaker: 'Interviewer', gender: 'female', text: 'Good morning. Please have a seat.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Thank you for coming in today.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'I have reviewed your resume and I am quite impressed with your academic achievements.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Can you tell me why you applied for this position at our company?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Well, I have been following your company for several years now, and I am very impressed by your commitment to innovation in the technology sector.' },
+      { speaker: 'Candidate', gender: 'male', text: 'I believe my skills in software development and my experience with project management during my university years make me a strong fit for this role.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'That sounds great. Can you describe a challenging situation you faced and how you handled it?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Certainly. During my final year project, our team had a major disagreement about the technical approach.' },
+      { speaker: 'Candidate', gender: 'male', text: 'Two members wanted to use Python while the others preferred Java.' },
+      { speaker: 'Candidate', gender: 'male', text: 'As the team leader, I organized a meeting where each side presented their arguments.' },
+      { speaker: 'Candidate', gender: 'male', text: 'We eventually decided on Python because it was better suited for our machine learning project.' },
+      { speaker: 'Candidate', gender: 'male', text: 'The experience taught me the importance of listening to all perspectives before making a decision.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Excellent. What are your salary expectations?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Based on my research and the industry standard for this position, I would expect a salary in the range of fifteen to eighteen million dong per month.' },
+      { speaker: 'Candidate', gender: 'male', text: 'However, I am flexible and open to negotiation based on the full compensation package.' },
+      { speaker: 'Interviewer', gender: 'female', text: 'Very good. Do you have any questions for us?' },
+      { speaker: 'Candidate', gender: 'male', text: 'Yes, I would like to know more about the opportunities for professional development and training within the company.' }
+    ],
     questions: [
       {
         question: 'Why did the candidate apply to this company?',
@@ -457,6 +476,26 @@ const LISTENING_EXERCISES = [
       'But it is also the best way to improve your English and broaden your perspective.',
       'You are right. I think the benefits outweigh the challenges.',
       'Let us start preparing our applications together. The deadline is next month.'
+    ],
+    transcriptLines: [
+      { speaker: 'Linh', gender: 'female', text: 'Hey Tuan, have you heard about the exchange program with the university in Australia?' },
+      { speaker: 'Tuan', gender: 'male', text: 'Yes, I saw the announcement yesterday.' },
+      { speaker: 'Tuan', gender: 'male', text: 'It sounds like an amazing opportunity.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Students can study there for one semester and the credits transfer back to our university.' },
+      { speaker: 'Linh', gender: 'female', text: 'That is right. I have been thinking about applying, but I am a bit worried about the cost.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Let me check. The tuition is covered by the scholarship, but you need to pay for accommodation and living expenses yourself.' },
+      { speaker: 'Tuan', gender: 'male', text: 'They estimate about two thousand Australian dollars per month for everything.' },
+      { speaker: 'Linh', gender: 'female', text: 'That is quite a lot. But I think working part-time could help.' },
+      { speaker: 'Tuan', gender: 'male', text: 'International students in Australia can work up to forty hours per fortnight during the semester.' },
+      { speaker: 'Linh', gender: 'female', text: 'That would definitely help with expenses. What about the English requirement?' },
+      { speaker: 'Tuan', gender: 'male', text: 'You need an IELTS score of at least six point five overall, with no band below six.' },
+      { speaker: 'Linh', gender: 'female', text: 'I got six point five last time, but my writing was only five point five.' },
+      { speaker: 'Linh', gender: 'female', text: 'So I would need to retake it.' },
+      { speaker: 'Tuan', gender: 'male', text: 'You should also consider the cultural adjustment.' },
+      { speaker: 'Tuan', gender: 'male', text: 'Living in a completely different country can be challenging at first.' },
+      { speaker: 'Tuan', gender: 'male', text: 'But it is also the best way to improve your English and broaden your perspective.' },
+      { speaker: 'Linh', gender: 'female', text: 'You are right. I think the benefits outweigh the challenges.' },
+      { speaker: 'Linh', gender: 'female', text: 'Let us start preparing our applications together. The deadline is next month.' }
     ],
     questions: [
       {

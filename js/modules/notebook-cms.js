@@ -413,12 +413,21 @@ function submitAdminCMSImport() {
             questions: qText ? [{ type: "short_answer", question: qText, answer: qAns || "True", explanation: "Câu hỏi do người học tự biên soạn." }] : []
         };
     } else if (skill === "listening") {
-        const sents = (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+        const rawLines = (typeof MultiVoiceTTS !== "undefined")
+            ? MultiVoiceTTS.splitTranscriptIntoLines(body)
+            : (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+        const parsed = rawLines.map(ln => (typeof MultiVoiceTTS !== "undefined")
+            ? MultiVoiceTTS.parseLine(ln)
+            : { speaker: "", gender: "", text: ln, translationVi: "" }
+        ).filter(l => l.text);
         payload = {
             type: qText ? "multiple_choice" : "dictation",
             transcript: body,
-            audioText: body,
-            sentences: sents,
+            audioText: parsed.map(l => l.text).join(" "),
+            sentences: parsed.map(l => l.text),
+            transcriptLines: parsed.some(l => l.speaker)
+                ? parsed.map(l => ({ speaker: l.speaker, gender: l.gender, text: l.text, translationVi: "" }))
+                : undefined,
             questions: qText ? [{ question: qText, options: [qAns || "Yes", "No", "Not mentioned"], answer: qAns || "Yes", explanationVi: "Đáp án do người học thiết lập." }] : []
         };
     } else if (skill === "writing") {
@@ -564,24 +573,41 @@ function confirmSaveAIGeneratedContent() {
     let payload = { ...rawPayload };
 
     if (skill === "listening") {
-        const transcriptLines = Array.isArray(rawPayload.transcriptLines) && rawPayload.transcriptLines.length
-            ? rawPayload.transcriptLines.map(ln => ({
+        const normCmsLine = (ln) => {
+            if (typeof MultiVoiceTTS !== "undefined") {
+                const p = MultiVoiceTTS.parseLine(typeof ln === "string" ? ln : (ln?.text || ""), typeof ln === "object" ? ln : null);
+                return { speaker: p.speaker, gender: p.gender, text: p.text, translationVi: p.translationVi };
+            }
+            return {
                 speaker: String(ln?.speaker || "").trim(),
+                gender: String(ln?.gender || "").trim().toLowerCase(),
                 text: String(ln?.text || ln || "").trim(),
                 translationVi: String(ln?.translationVi || "").trim()
-            })).filter(ln => ln.text)
+            };
+        };
+        let transcriptLines = Array.isArray(rawPayload.transcriptLines) && rawPayload.transcriptLines.length
+            ? rawPayload.transcriptLines.map(normCmsLine).filter(ln => ln.text)
             : [];
-        const transcript = String(rawPayload.transcript || rawPayload.audioText || fallbackText || transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")).trim();
-        const sentences = Array.isArray(rawPayload.sentences) && rawPayload.sentences.length
-            ? rawPayload.sentences.map(s => String(s || "").trim()).filter(Boolean)
-            : (transcriptLines.length
-                ? transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text)
-                : (transcript.split(/\n+/).map(s => s.trim()).filter(Boolean)));
+        const rawTranscript = String(rawPayload.transcript || rawPayload.audioText || fallbackText || transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")).trim();
+        if (!transcriptLines.length && rawTranscript) {
+            const splitParts = typeof MultiVoiceTTS !== "undefined"
+                ? MultiVoiceTTS.splitTranscriptIntoLines(rawTranscript)
+                : rawTranscript.split(/\n+/).map(s => s.trim()).filter(Boolean);
+            transcriptLines = splitParts.map(normCmsLine).filter(ln => ln.text);
+        }
+        const sentences = transcriptLines.length
+            ? transcriptLines.map(l => l.text)
+            : (Array.isArray(rawPayload.sentences) && rawPayload.sentences.length
+                ? rawPayload.sentences.map(s => normCmsLine(s).text).filter(Boolean)
+                : rawTranscript.split(/\n+/).map(s => s.trim()).filter(Boolean));
+        const transcript = transcriptLines.length
+            ? transcriptLines.map(l => l.speaker ? `${l.speaker}: ${l.text}` : l.text).join("\n")
+            : rawTranscript;
         payload = {
             ...rawPayload,
             type: rawPayload.type || "multiple_choice",
             transcript,
-            audioText: transcript,
+            audioText: sentences.join(" "),
             sentences,
             transcriptLines,
             questions: normalizeCmsMcqQuestions(rawPayload.questions || rawPayload.exercises)

@@ -152,6 +152,13 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "Yes, I am.",
                     "My name is Quan.",
                     "Nice to meet you!"
+                ],
+                transcriptLines: [
+                    { speaker: "Classmate", gender: "female", text: "Good morning!" },
+                    { speaker: "Classmate", gender: "female", text: "Are you in English class room 204?" },
+                    { speaker: "Quan", gender: "male", text: "Yes, I am." },
+                    { speaker: "Quan", gender: "male", text: "My name is Quan." },
+                    { speaker: "Classmate", gender: "female", text: "Nice to meet you!" }
                 ]
             },
             {
@@ -167,6 +174,12 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "Sure, please show me your student ID card.",
                     "You can keep the book for fourteen days.",
                     "Remember to return it before next Friday, or there is a small late fee of five thousand dong per day."
+                ],
+                transcriptLines: [
+                    { speaker: "Student", gender: "male", text: "Excuse me, can I borrow this English grammar book?" },
+                    { speaker: "Librarian", gender: "female", text: "Sure, please show me your student ID card." },
+                    { speaker: "Librarian", gender: "female", text: "You can keep the book for fourteen days." },
+                    { speaker: "Librarian", gender: "female", text: "Remember to return it before next Friday, or there is a small late fee of five thousand dong per day." }
                 ],
                 questions: [
                     { question: "What does the student need to show to borrow the book?", options: ["Passport", "Student ID card", "Bus ticket", "Class schedule"], answer: "Student ID card", explanationVi: "Thủ thư nói: 'please show me your student ID card' (vui lòng xuất trình thẻ sinh viên)." },
@@ -206,6 +219,13 @@ There are ten wooden tables near the window. Students often sit there to read bo
                     "However, we noticed that self-reported screen time was inaccurate, so we plan to ask twenty volunteers to share their phone usage logs for one week.",
                     "That is a smart methodological adjustment.",
                     "Make sure you obtain written consent from every participant before collecting any personal data, and submit your interim report by Thursday afternoon."
+                ],
+                transcriptLines: [
+                    { speaker: "Tutor", gender: "male", text: "Welcome Minh and Mai. How is your survey on student study habits progressing?" },
+                    { speaker: "Mai", gender: "female", text: "We have collected one hundred and twenty responses so far, mostly from first-year IT students." },
+                    { speaker: "Minh", gender: "male", text: "However, we noticed that self-reported screen time was inaccurate, so we plan to ask twenty volunteers to share their phone usage logs for one week." },
+                    { speaker: "Tutor", gender: "male", text: "That is a smart methodological adjustment." },
+                    { speaker: "Tutor", gender: "male", text: "Make sure you obtain written consent from every participant before collecting any personal data, and submit your interim report by Thursday afternoon." }
                 ],
                 questions: [
                     { question: "How many survey responses have the students collected so far?", options: ["20", "100", "120", "200"], answer: "120", explanationVi: "Mai nói: 'We have collected one hundred and twenty responses so far'." },

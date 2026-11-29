@@ -109,24 +109,43 @@ function speakPdfDialogueMultiVoice(btn) {
     if (!raw || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const lines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
-    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
-    const speakerMap = new Map();
+    const parsedEntries = lines.map((ln, idx) => {
+        if (typeof MultiVoiceTTS !== "undefined") {
+            const p = MultiVoiceTTS.parseLine(ln);
+            return {
+                speaker: p.speaker || `Speaker ${(idx % 2) + 1}`,
+                gender: p.gender || "",
+                text: p.text
+            };
+        }
+        const m = ln.match(/^([A-Za-z0-9\s]{1,22}):\s*(.+)$/);
+        return {
+            speaker: m ? m[1].trim() : `Speaker ${(idx % 2) + 1}`,
+            gender: "",
+            text: m ? m[2].trim() : ln
+        };
+    }).filter(e => e.text);
+
+    const cast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(parsedEntries, "pdf-dialogue")
+        : null;
+    const fallbackVoices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
     let idx = 0;
 
     const speakNext = () => {
-        if (idx >= lines.length) return;
-        const ln = lines[idx++];
-        const m = ln.match(/^([A-Za-z0-9\s]{1,22}):\s*(.+)$/);
-        const speaker = m ? m[1].trim().toLowerCase() : `line_${idx % 2}`;
-        const content = m ? m[2].trim() : ln;
-        if (!speakerMap.has(speaker)) speakerMap.set(speaker, speakerMap.size);
-        const sIdx = speakerMap.get(speaker);
-        const u = new SpeechSynthesisUtterance(content);
-        u.lang = "en-US";
-        u.rate = (typeof speechRate === "number" ? speechRate : 1.0);
-        u.pitch = sIdx % 2 === 0 ? 1.12 : 0.86;
-        if (voices.length > 1) u.voice = voices[sIdx % voices.length];
-        u.onend = speakNext;
+        if (idx >= parsedEntries.length) return;
+        const entry = parsedEntries[idx++];
+        const u = new SpeechSynthesisUtterance(entry.text);
+        const rate = (typeof speechRate === "number" ? speechRate : 1.0);
+        if (cast && typeof MultiVoiceTTS !== "undefined") {
+            MultiVoiceTTS.applyProfileToUtterance(u, cast.getProfile(entry.speaker), rate);
+        } else {
+            u.lang = "en-US";
+            u.rate = rate;
+            u.pitch = (idx % 2 === 1) ? 1.12 : 0.86;
+            if (fallbackVoices.length > 1) u.voice = fallbackVoices[(idx - 1) % fallbackVoices.length];
+        }
+        u.onend = () => setTimeout(speakNext, 160);
         window.speechSynthesis.speak(u);
     };
     speakNext();

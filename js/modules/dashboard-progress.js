@@ -2105,7 +2105,13 @@ function openCustomListeningExercise() {
         showToast("Vui lòng dán transcript hoặc lời thoại để hệ thống phát âm luyện nghe!", "error");
         return;
     }
-    const sents = (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+    const rawLines = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.splitTranscriptIntoLines(body)
+        : (body.match(/[^.!?]+[.!?]+/g) || [body]).map(s => s.trim()).filter(Boolean);
+    const parsedLines = rawLines.map(ln => (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.parseLine(ln)
+        : { speaker: "", gender: "", text: ln, translationVi: "" }
+    ).filter(l => l.text);
     const customId = "custom-l-" + Date.now();
     const customItem = {
         id: customId,
@@ -2113,9 +2119,12 @@ function openCustomListeningExercise() {
         level: "B1",
         type: "dictation",
         topic: "Tài liệu của tôi",
-        audioText: body,
+        audioText: parsedLines.map(l => l.text).join(" "),
         transcript: body,
-        sentences: sents,
+        sentences: parsedLines.map(l => l.text),
+        transcriptLines: parsedLines.some(l => l.speaker)
+            ? parsedLines.map(l => ({ speaker: l.speaker, gender: l.gender, text: l.text, translationVi: "" }))
+            : undefined,
         questions: []
     };
     window.lastCustomListeningExercise = customItem;

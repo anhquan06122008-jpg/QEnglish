@@ -345,28 +345,42 @@ function lmsSpeakTtsLine(idx, myToken) {
     lmsHighlightTranscriptRow(idx, true);
 
     const ln = lines[idx];
+    const parsedLn = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.parseLine(ln.text, ln)
+        : { speaker: ln.speaker || "", gender: ln.gender || "", text: ln.text };
+    const spokenText = parsedLn.text || ln.text;
+    const activeSpeaker = parsedLn.speaker || ln.speaker || "";
+
     const stEl = document.getElementById("lms-tts-status");
     if (stEl) {
-        const spk = ln.speaker ? ` • ${ln.speaker}` : "";
+        const spk = activeSpeaker ? ` • ${activeSpeaker}` : "";
         stEl.textContent = `🔊 Đang đọc câu ${idx + 1}/${lines.length}${spk} (${lmsAudioState.rate}x)`;
     }
 
-    // Distinct voice & pitch per speaker name so dialogues sound natural!
-    const speakerOrder = [];
-    lines.forEach(item => {
-        const k = (item.speaker || "narrator").toLowerCase();
-        if (!speakerOrder.includes(k)) speakerOrder.push(k);
-    });
-    const spIdx = Math.max(0, speakerOrder.indexOf((ln.speaker || "narrator").toLowerCase()));
-    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+    // Distinct gender-aware voice & natural pitch per character via MultiVoiceTTS (never reads speaker name aloud)
+    const castEntries = lines.map(item => (typeof MultiVoiceTTS !== "undefined" ? MultiVoiceTTS.parseLine(item.text, item) : item));
+    const cast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(castEntries, `lms-${lmsAudioState.lessonId || "lesson"}`)
+        : null;
 
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(ln.text);
-    u.lang = "en-US";
-    u.rate = lmsAudioState.rate;
+    const u = new SpeechSynthesisUtterance(spokenText);
     u.volume = lmsAudioState.muted ? 0 : lmsAudioState.volume;
-    u.pitch = spIdx % 2 === 0 ? 1.08 : 0.88;
-    if (voices.length > 1) u.voice = voices[spIdx % voices.length];
+    if (cast && typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(u, cast.getProfile(activeSpeaker), lmsAudioState.rate);
+    } else {
+        const speakerOrder = [];
+        lines.forEach(item => {
+            const k = (item.speaker || "narrator").toLowerCase();
+            if (!speakerOrder.includes(k)) speakerOrder.push(k);
+        });
+        const spIdx = Math.max(0, speakerOrder.indexOf((activeSpeaker || "narrator").toLowerCase()));
+        const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+        u.lang = "en-US";
+        u.rate = lmsAudioState.rate;
+        u.pitch = spIdx % 2 === 0 ? 1.08 : 0.88;
+        if (voices.length > 1) u.voice = voices[spIdx % voices.length];
+    }
 
     u.onstart = () => {
         if (myToken === lmsAudioState.runToken && lmsAudioState.isPlaying) {

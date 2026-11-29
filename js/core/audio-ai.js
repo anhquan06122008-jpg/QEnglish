@@ -108,7 +108,401 @@ function _selectPreferredEnglishVoice() {
         || null;
 }
 
-function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback) {
+/* ==================== MULTI-VOICE SPEAKER ENGINE (2, 3, 4+ DISTINCT CHARACTER VOICES) ==================== */
+const MultiVoiceTTS = {
+    _overrides: {},
+    _listenersBound: false,
+    _changeListeners: [],
+
+    SPEAKER_PALETTES: [
+        { badge: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35", dot: "#22d3ee", ring: "border-cyan-400/50" },
+        { badge: "bg-violet-500/15 text-violet-300 border-violet-500/35", dot: "#a78bfa", ring: "border-violet-400/50" },
+        { badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35", dot: "#34d399", ring: "border-emerald-400/50" },
+        { badge: "bg-amber-500/15 text-amber-300 border-amber-500/35", dot: "#fbbf24", ring: "border-amber-400/50" },
+        { badge: "bg-rose-500/15 text-rose-300 border-rose-500/35", dot: "#fb7185", ring: "border-rose-400/50" },
+        { badge: "bg-sky-500/15 text-sky-300 border-sky-500/35", dot: "#38bdf8", ring: "border-sky-400/50" }
+    ],
+
+    NON_SPEAKER_PREFIXES: new Set([
+        "first", "second", "third", "fourth", "fifth", "finally", "note", "notes", "tip", "tips",
+        "example", "examples", "warning", "summary", "conclusion", "important", "remember",
+        "rule", "step", "part", "section", "question", "answer", "hint", "however", "therefore",
+        "meanwhile", "additionally", "moreover", "furthermore", "today", "yesterday", "tomorrow"
+    ]),
+
+    init() {
+        if (this._listenersBound || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+        this._listenersBound = true;
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+        const notify = () => {
+            this._changeListeners.forEach(fn => {
+                try { fn(); } catch (e) {}
+            });
+        };
+        if (typeof window.speechSynthesis.addEventListener === "function") {
+            window.speechSynthesis.addEventListener("voiceschanged", notify);
+        } else {
+            window.speechSynthesis.onvoiceschanged = notify;
+        }
+    },
+
+    onVoicesChanged(fn) {
+        if (typeof fn !== "function") return;
+        this.init();
+        if (!this._changeListeners.includes(fn)) {
+            this._changeListeners.push(fn);
+        }
+    },
+
+    classifyVoiceGender(voice) {
+        const name = String(voice?.name || "").toLowerCase();
+        if (!name) return "unknown";
+        if (/\bfemale\b|\bwoman\b|\bgirl\b/.test(name)) return "female";
+        if (/\bmale\b|\bman\b|\bboy\b/.test(name)) return "male";
+        if (/^google us english$/i.test(name.trim())) return "female";
+        if (/\b(zira|aria|jenny|ana|michelle|emma|ava|sonia|libby|maisie|natasha|clara|emily|neerja|molly|yan|leah|sara|samantha|victoria|karen|moira|tessa|fiona|kate|serena|susan|hazel|catherine|heera|linda|veena|allison|elizabeth|nicky|martha|stephanie|shelley|sandy|flo|kathy)\b/i.test(name)) {
+            return "female";
+        }
+        if (/\b(david|mark|guy|christopher|eric|roger|steffan|andrew|brian|ryan|thomas|william|liam|connor|prabhat|mitchell|sam|luke|wayne|george|daniel|alex|oliver|arthur|aaron|james|richard|sean|ravi|fred|martin|gordon|lee|rishi|reed|eddy|grandpa|rocko|ralph|bruce)\b/i.test(name)) {
+            return "male";
+        }
+        return "unknown";
+    },
+
+    classifyAccent(lang) {
+        const m = String(lang || "").toUpperCase().match(/^EN[-_]([A-Z]{2})/);
+        return m ? m[1] : "US";
+    },
+
+    scoreVoice(voice) {
+        const name = String(voice?.name || "");
+        const lang = String(voice?.lang || "");
+        let score = 0;
+        if (/Natural|Online/i.test(name)) score += 45;
+        else if (/Google/i.test(name)) score += 36;
+        else if (/Microsoft/i.test(name)) score += 24;
+        else if (/\b(Samantha|Daniel|Karen|Moira|Tessa|Alex|Oliver|Serena|Kate|Arthur|Martha|Aaron|Nicky)\b/i.test(name)) score += 26;
+
+        if (/^en[-_]US$/i.test(lang)) score += 12;
+        else if (/^en[-_]GB$/i.test(lang)) score += 11;
+        else if (/^en[-_](AU|CA|IE|NZ)$/i.test(lang)) score += 8;
+        else if (/^en/i.test(lang)) score += 4;
+
+        if (/\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|eSpeak|Grandma|Grandpa|Flo|Eddy|Reed|Rocko|Sandy|Shelley)\b/i.test(name)) {
+            score -= 45;
+        }
+        return score;
+    },
+
+    shortVoiceLabel(voice) {
+        if (!voice || !voice.name) return "Giọng mặc định";
+        let n = String(voice.name)
+            .replace(/^Microsoft\s+/i, "")
+            .replace(/\s+Online\s*\(Natural\)/i, "")
+            .replace(/\s*\(Natural\)/i, "")
+            .replace(/\s*-\s*English.*$/i, "")
+            .replace(/^Google\s+/i, "Google ")
+            .trim();
+        if (n.length > 26) n = n.slice(0, 25) + "…";
+        return n;
+    },
+
+    getEnglishVoices() {
+        this.init();
+        if (typeof window === "undefined" || !("speechSynthesis" in window) || !window.speechSynthesis.getVoices) {
+            return [];
+        }
+        const raw = window.speechSynthesis.getVoices() || [];
+        const seen = new Set();
+        const items = [];
+        raw.forEach(v => {
+            if (!v || !/^en/i.test(v.lang || "")) return;
+            const key = v.voiceURI || v.name;
+            if (seen.has(key)) return;
+            seen.add(key);
+            items.push({
+                voice: v,
+                uri: key,
+                name: v.name || "",
+                lang: v.lang || "en-US",
+                gender: this.classifyVoiceGender(v),
+                accent: this.classifyAccent(v.lang),
+                score: this.scoreVoice(v)
+            });
+        });
+        items.sort((a, b) => b.score - a.score);
+        return items;
+    },
+
+    inferSpeakerGender(speakerName, explicitGender = "") {
+        const exp = String(explicitGender || "").trim().toLowerCase();
+        if (exp === "male" || exp === "m" || exp === "nam") return "male";
+        if (exp === "female" || exp === "f" || exp === "nu" || exp === "nữ") return "female";
+        const s = String(speakerName || "").trim();
+        if (!s) return "";
+        if (/\b(ms|mrs|miss|madam|lady|woman|girl|female|mother|mom|sister|aunt|waitress|actress|hostess)\b\.?/i.test(s)) return "female";
+        if (/\b(mr|sir|man|boy|male|father|dad|brother|uncle|waiter|actor)\b\.?/i.test(s)) return "male";
+        if (/\b(maya|anna|anne|emma|sarah|sara|lisa|emily|sophia|sophie|olivia|chloe|claire|hannah|grace|rachel|jessica|kate|katie|laura|maria|mary|elena|ella|eva|amy|lily|lucy|mia|zoe|nina|nora|jenny|julia|helen|alice|diana|clara|megan|tina|linda|susan|karen|jane|rose|vera|lan|mai|linh|ngoc|thu|thao|trang|huong|phuong|vy|nhi|chi|ha|huyen|hoa|ngan|quynh|trinh|yen)\b/i.test(s)) {
+            return "female";
+        }
+        if (/\b(ben|alex|tom|tony|tim|john|jon|joe|jim|david|dan|danny|mark|mike|michael|james|jack|jake|luke|liam|noah|ethan|ryan|adam|daniel|chris|kevin|peter|paul|sam|max|leo|eric|jason|brian|andrew|robert|rob|bob|william|henry|george|nick|matt|steve|scott|greg|carl|alan|owen|ian|neil|sean|kyle|cole|ken|ray|roy|jay|minh|tuan|quan|nam|hung|duc|huy|khoa|long|phong|khanh|trung|dat|son|thanh|viet|hoang|cuong|dung)\b/i.test(s)) {
+            return "male";
+        }
+        return "";
+    },
+
+    extractSpeakerPrefix(lineText) {
+        const raw = String(lineText || "").trim();
+        if (!raw) return { speaker: "", text: "" };
+        // Match "Ben: Hello...", "Dr. Maya: ...", "Speaker A: ...", "Student 1: ...", "Tour Guide: ..."
+        const m = raw.match(/^([A-Z][A-Za-z0-9.\-']*(?:\s+[A-Z0-9][A-Za-z0-9.\-']*){0,2})\s*:\s+(.+)$/);
+        if (!m) return { speaker: "", text: raw };
+        const cand = m[1].trim();
+        const body = m[2].trim();
+        if (!body || cand.length > 26) return { speaker: "", text: raw };
+        const firstWord = cand.split(/\s+/)[0].replace(/\.$/, "").toLowerCase();
+        if (this.NON_SPEAKER_PREFIXES.has(firstWord)) return { speaker: "", text: raw };
+        return { speaker: cand, text: body };
+    },
+
+    stripExactSpeakerPrefix(text, speakerName) {
+        const raw = String(text || "").trim();
+        const spk = String(speakerName || "").trim();
+        if (!raw || !spk) return raw;
+        const esc = spk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const stripped = raw.replace(new RegExp(`^${esc}\\s*:\\s*`, "i"), "").trim();
+        return stripped || raw;
+    },
+
+    parseLine(rawSentence, metaLine = null) {
+        const metaSpeaker = String(metaLine?.speaker || "").trim();
+        const metaGender = String(metaLine?.gender || "").trim().toLowerCase();
+        const metaVi = String(metaLine?.translationVi || "").trim();
+        const sourceText = String(metaLine?.text || rawSentence || "").trim();
+
+        let speaker = metaSpeaker;
+        let spokenText = sourceText;
+        if (speaker) {
+            spokenText = this.stripExactSpeakerPrefix(spokenText, speaker);
+            // Also strip if another prefix still sits at the start (e.g., "Ben: ...")
+            const nested = this.extractSpeakerPrefix(spokenText);
+            if (nested.speaker && nested.speaker.toLowerCase() === speaker.toLowerCase()) {
+                spokenText = nested.text;
+            }
+        } else {
+            const parsed = this.extractSpeakerPrefix(spokenText);
+            if (parsed.speaker) {
+                speaker = parsed.speaker;
+                spokenText = parsed.text;
+            }
+        }
+        return {
+            speaker,
+            gender: metaGender || this.inferSpeakerGender(speaker),
+            text: spokenText,
+            raw: String(rawSentence || sourceText).trim(),
+            translationVi: metaVi
+        };
+    },
+
+    splitTranscriptIntoLines(body) {
+        const raw = String(body || "").trim();
+        if (!raw) return [];
+        const rawLines = raw.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+        // If user pasted multi-line dialogue with "Speaker: ..." prefixes, preserve line turns!
+        const hasSpeakerLines = rawLines.length > 1 && rawLines.some(ln => Boolean(this.extractSpeakerPrefix(ln).speaker));
+        if (hasSpeakerLines) {
+            return rawLines;
+        }
+        return (raw.match(/[^.!?]+[.!?]+/g) || [raw]).map(s => s.trim()).filter(Boolean);
+    },
+
+    buildVoiceCast(entries, lessonKey = "default") {
+        const voices = this.getEnglishVoices();
+        const uniqueSpeakers = [];
+        const speakerIndexByKey = new Map();
+
+        (entries || []).forEach(ent => {
+            const spk = String(ent?.speaker || "").trim();
+            if (!spk) return;
+            const key = spk.toLowerCase();
+            if (!speakerIndexByKey.has(key)) {
+                speakerIndexByKey.set(key, uniqueSpeakers.length);
+                uniqueSpeakers.push({
+                    key,
+                    name: spk,
+                    gender: this.inferSpeakerGender(spk, ent?.gender || "")
+                });
+            } else {
+                const existing = uniqueSpeakers[speakerIndexByKey.get(key)];
+                if (!existing.gender && ent?.gender) {
+                    existing.gender = this.inferSpeakerGender(spk, ent.gender);
+                }
+            }
+        });
+
+        // Assign alternating target genders to neutral speakers so 2+ characters maximize vocal contrast
+        let maleCount = uniqueSpeakers.filter(s => s.gender === "male").length;
+        let femaleCount = uniqueSpeakers.filter(s => s.gender === "female").length;
+        uniqueSpeakers.forEach(s => {
+            if (!s.gender) {
+                if (femaleCount <= maleCount) {
+                    s.gender = "female";
+                    femaleCount++;
+                } else {
+                    s.gender = "male";
+                    maleCount++;
+                }
+            }
+        });
+
+        const usedUris = new Set();
+        const usedAccentsByGender = { male: new Set(), female: new Set(), unknown: new Set() };
+        const profilesByKey = {};
+        const castList = [];
+
+        const fallbackPitchesFemale = [1.14, 1.24, 1.06, 1.30];
+        const fallbackPitchesMale = [0.84, 0.74, 0.92, 0.68];
+        let fbFemaleIdx = 0;
+        let fbMaleIdx = 0;
+
+        uniqueSpeakers.forEach((sp, idx) => {
+            const palette = this.SPEAKER_PALETTES[idx % this.SPEAKER_PALETTES.length];
+            const overrideKey = `${lessonKey}::${sp.key}`;
+            const overrideUri = this._overrides[overrideKey];
+            let chosen = null;
+
+            if (overrideUri) {
+                chosen = voices.find(v => v.uri === overrideUri) || null;
+            }
+
+            if (!chosen && voices.length > 0) {
+                const wantGender = sp.gender;
+                const usedGenderAccents = usedAccentsByGender[wantGender] || new Set();
+                // 1. Prefer unused voice matching target gender AND new accent (great for 2 males / 2 females!)
+                chosen = voices.find(v => !usedUris.has(v.uri) && v.gender === wantGender && !usedGenderAccents.has(v.accent))
+                    // 2. Any unused voice matching target gender
+                    || voices.find(v => !usedUris.has(v.uri) && v.gender === wantGender)
+                    // 3. Any unused voice with unknown gender
+                    || voices.find(v => !usedUris.has(v.uri) && v.gender === "unknown")
+                    // 4. Any unused English voice at all (guarantees N distinct voice models when OS has >= N)
+                    || voices.find(v => !usedUris.has(v.uri))
+                    // 5. Fallback wrap-around when OS has fewer voices than speakers
+                    || voices[idx % voices.length];
+            }
+
+            let pitch = 1.0;
+            let rateFactor = 1.0;
+            const sharedVoice = Boolean(chosen && usedUris.has(chosen.uri));
+
+            if (chosen) {
+                usedUris.add(chosen.uri);
+                if (usedAccentsByGender[chosen.gender]) usedAccentsByGender[chosen.gender].add(chosen.accent);
+            }
+
+            if (uniqueSpeakers.length >= 2) {
+                if (!chosen || sharedVoice) {
+                    // Device has fewer English voices than speakers -> unmistakable natural pitch separation
+                    if (sp.gender === "male") {
+                        pitch = fallbackPitchesMale[fbMaleIdx++ % fallbackPitchesMale.length];
+                        rateFactor = 0.97;
+                    } else {
+                        pitch = fallbackPitchesFemale[fbFemaleIdx++ % fallbackPitchesFemale.length];
+                        rateFactor = 1.02;
+                    }
+                } else if (chosen.gender !== sp.gender && chosen.gender !== "unknown") {
+                    // Voice gender didn't match speaker gender -> subtle pitch nudge toward target character
+                    pitch = sp.gender === "male" ? 0.88 : 1.12;
+                } else if (idx > 0) {
+                    // Check if an earlier speaker has the same voice gender & accent -> tiny subtle differentiation
+                    const sameGenderAccentBefore = castList.some(c =>
+                        c.voiceObj && chosen && c.voiceObj.gender === chosen.gender && c.voiceObj.accent === chosen.accent
+                    );
+                    if (sameGenderAccentBefore) {
+                        pitch = idx % 2 === 0 ? 1.05 : 0.94;
+                    }
+                }
+            }
+
+            const profile = {
+                index: idx,
+                key: sp.key,
+                name: sp.name,
+                gender: sp.gender,
+                voice: chosen ? chosen.voice : null,
+                voiceObj: chosen || null,
+                voiceLabel: chosen ? this.shortVoiceLabel(chosen.voice) : (sp.gender === "male" ? "Giọng trầm" : "Giọng thanh"),
+                accent: chosen ? chosen.accent : "US",
+                pitch,
+                rateFactor,
+                sharedVoice,
+                palette
+            };
+            profilesByKey[sp.key] = profile;
+            castList.push(profile);
+        });
+
+        // Default single-narrator fallback profile for monologues (no speakers tagged)
+        const defaultVoiceObj = voices[0] || null;
+        const defaultProfile = {
+            index: 0,
+            key: "",
+            name: "",
+            gender: defaultVoiceObj ? defaultVoiceObj.gender : "unknown",
+            voice: defaultVoiceObj ? defaultVoiceObj.voice : null,
+            voiceObj: defaultVoiceObj,
+            voiceLabel: defaultVoiceObj ? this.shortVoiceLabel(defaultVoiceObj.voice) : "Giọng mặc định",
+            accent: defaultVoiceObj ? defaultVoiceObj.accent : "US",
+            pitch: 1.0,
+            rateFactor: 1.0,
+            sharedVoice: false,
+            palette: this.SPEAKER_PALETTES[0]
+        };
+
+        return {
+            lessonKey,
+            isMultiSpeaker: castList.length >= 2,
+            speakers: castList,
+            profilesByKey,
+            defaultProfile,
+            availableVoiceCount: voices.length,
+            getProfile(speakerName) {
+                const k = String(speakerName || "").trim().toLowerCase();
+                return (k && profilesByKey[k]) ? profilesByKey[k] : defaultProfile;
+            }
+        };
+    },
+
+    cycleSpeakerVoice(lessonKey, speakerName, currentUri = "") {
+        const voices = this.getEnglishVoices();
+        if (voices.length <= 1) return null;
+        const k = String(speakerName || "").trim().toLowerCase();
+        if (!k) return null;
+        const curIdx = voices.findIndex(v => v.uri === currentUri);
+        const next = voices[(curIdx + 1 + voices.length) % voices.length];
+        this._overrides[`${lessonKey}::${k}`] = next.uri;
+        return next;
+    },
+
+    applyProfileToUtterance(utterance, profile, baseRate = 1.0) {
+        if (!utterance) return;
+        const p = profile || null;
+        const voice = p && p.voice ? p.voice : _selectPreferredEnglishVoice();
+        const rFactor = (p && Number.isFinite(p.rateFactor)) ? p.rateFactor : 1.0;
+        utterance.lang = (voice && voice.lang) ? voice.lang : "en-US";
+        utterance.rate = Math.max(0.45, Math.min(2.0, (Number(baseRate) || 1.0) * rFactor));
+        utterance.pitch = (p && Number.isFinite(p.pitch)) ? p.pitch : 1.0;
+        if (voice) {
+            try {
+                utterance.voice = voice;
+            } catch (e) {}
+        }
+    }
+};
+
+MultiVoiceTTS.init();
+
+function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback, voiceProfile = null) {
     const token = ++_activeSpeechToken;
     const remaining = String(fullText || "").slice(sliceOffset).trim();
     if (!remaining) {
@@ -118,19 +512,24 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     }
 
     const utterance = new SpeechSynthesisUtterance(remaining);
-    utterance.lang = "en-US";
-    utterance.pitch = 1.0; // Preserve natural voice pitch across all playback rates
     const effectiveRate = customRate !== null && customRate !== undefined
         ? Math.min(3.0, Math.max(0.1, Number(customRate) || 1.0))
         : normalizeSpeechRate(speechRate);
-    utterance.rate = effectiveRate;
 
-    const preferred = _selectPreferredEnglishVoice();
-    if (preferred) {
-        try {
-            utterance.voice = preferred;
-        } catch (e) {
-            // Safely fall back to browser default en-US voice if voice object is rejected
+    if (voiceProfile && typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(utterance, voiceProfile, effectiveRate);
+    } else {
+        utterance.lang = "en-US";
+        utterance.pitch = 1.0; // Preserve natural voice pitch across all playback rates
+        utterance.rate = effectiveRate;
+        const preferred = _selectPreferredEnglishVoice();
+        if (preferred) {
+            try {
+                utterance.voice = preferred;
+                if (preferred.lang) utterance.lang = preferred.lang;
+            } catch (e) {
+                // Safely fall back to browser default en-US voice if voice object is rejected
+            }
         }
     }
 
@@ -140,6 +539,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
         sliceOffset,
         charIndex: sliceOffset,
         customRate: customRate !== null && customRate !== undefined ? Number(customRate) : null,
+        voiceProfile: voiceProfile || null,
         onEndCallback: typeof onEndCallback === "function" ? onEndCallback : null,
         started: false,
         startedAt: Date.now(),
@@ -204,7 +604,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     return true;
 }
 
-function speakText(text, customRate = null, onEndCallback = null) {
+function speakText(text, customRate = null, onEndCallback = null, voiceProfile = null) {
     const cleanText = String(text || "").trim();
     if (!cleanText) {
         if (typeof onEndCallback === "function") onEndCallback();
@@ -219,7 +619,7 @@ function speakText(text, customRate = null, onEndCallback = null) {
     _activeSpeechToken++;
     _activeSpeechState = null;
     try { window.speechSynthesis.cancel(); } catch (e) {}
-    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback);
+    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback, voiceProfile);
 }
 
 function stopSpeech() {
@@ -276,7 +676,7 @@ function updateSpeechRate(val, opts = {}) {
         _activeSpeechState = null;
         try { window.speechSynthesis.cancel(); } catch (e) {}
         setTimeout(() => {
-            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback);
+            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback, snap.voiceProfile || null);
         }, 40);
     }
 

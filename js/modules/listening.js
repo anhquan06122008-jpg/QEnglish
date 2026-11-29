@@ -125,6 +125,101 @@ let listeningAudioRafId = null;
 let listeningActiveWordToken = null;
 let listeningActiveUtterance = null;
 let listeningStartedAt = 0;
+let listeningPlayToken = 0;
+let listeningTurnTimeoutId = null;
+let activeListeningVoiceCast = null;
+
+function getListeningEntries(ex = activeListeningItem) {
+    if (!ex) return [];
+    const tLines = Array.isArray(ex.transcriptLines) && ex.transcriptLines.length ? ex.transcriptLines : null;
+    const rawSents = Array.isArray(ex.sentences) && ex.sentences.length > 0
+        ? ex.sentences
+        : (tLines
+            ? tLines.map(l => String(l?.text || "").trim())
+            : (typeof MultiVoiceTTS !== "undefined"
+                ? MultiVoiceTTS.splitTranscriptIntoLines(ex.audioText || ex.transcript || "")
+                : (String(ex.audioText || ex.transcript || "").trim().match(/[^.!?]+[.!?]+/g) || [])));
+
+    const parseOne = (rawSent, meta) => {
+        if (typeof MultiVoiceTTS !== "undefined") {
+            return MultiVoiceTTS.parseLine(rawSent, meta);
+        }
+        const txt = String(meta?.text || rawSent || "").trim();
+        return { speaker: String(meta?.speaker || "").trim(), gender: String(meta?.gender || "").trim(), text: txt, raw: txt, translationVi: String(meta?.translationVi || "").trim() };
+    };
+
+    if (tLines && (!rawSents.length || tLines.length === rawSents.length)) {
+        return tLines.map((tl, idx) => ({ idx, ...parseOne(rawSents[idx] || tl.text, tl) })).filter(e => e.text);
+    }
+    return rawSents.map((s, idx) => ({ idx, ...parseOne(s, tLines ? tLines[idx] : null) })).filter(e => e.text);
+}
+
+function getActiveListeningVoiceCast(forceRebuild = false) {
+    if (!activeListeningItem) return null;
+    const lessonKey = String(activeListeningItem.id || activeListeningItem.title || "listening");
+    if (!forceRebuild && activeListeningVoiceCast && activeListeningVoiceCast.lessonKey === lessonKey) {
+        return activeListeningVoiceCast;
+    }
+    const entries = getListeningEntries(activeListeningItem);
+    activeListeningVoiceCast = (typeof MultiVoiceTTS !== "undefined")
+        ? MultiVoiceTTS.buildVoiceCast(entries, lessonKey)
+        : { lessonKey, isMultiSpeaker: false, speakers: [], getProfile: () => null };
+    return activeListeningVoiceCast;
+}
+
+function renderListeningVoiceCastBarHtml(voiceCast) {
+    if (!voiceCast || !voiceCast.isMultiSpeaker || !voiceCast.speakers.length) return "";
+    return `
+        <div id="listening-voice-cast-bar" class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-white/10 text-[11px]">
+            <span class="font-bold text-slate-300 shrink-0">🎭 ${voiceCast.speakers.length} nhân vật (${voiceCast.speakers.length} giọng đọc riêng):</span>
+            ${voiceCast.speakers.map(sp => `
+                <button type="button" onclick='cycleListeningSpeakerVoice(${JSON.stringify(sp.name)})' title="Bấm để đổi sang giọng đọc khác cho ${escHtml(sp.name)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${sp.palette.badge} font-bold hover:brightness-125 transition cursor-pointer">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${sp.palette.dot}"></span>
+                    <span>${escHtml(sp.name)}</span>
+                    <span class="opacity-75 font-medium">· ${escHtml(sp.voiceLabel)}</span>
+                </button>
+            `).join("")}
+            <span class="text-[10px] text-slate-500 ml-auto hidden sm:inline">Bấm tên để đổi giọng</span>
+        </div>
+    `;
+}
+
+function refreshListeningVoiceCastBarUI() {
+    if (!activeListeningItem) return;
+    const cast = getActiveListeningVoiceCast(true);
+    const oldBar = document.getElementById("listening-voice-cast-bar");
+    if (!oldBar || !cast) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = renderListeningVoiceCastBarHtml(cast).trim();
+    const newBar = tmp.firstElementChild;
+    if (newBar) oldBar.replaceWith(newBar);
+}
+
+function cycleListeningSpeakerVoice(speakerName) {
+    if (!activeListeningItem || typeof MultiVoiceTTS === "undefined") return;
+    const cast = getActiveListeningVoiceCast();
+    const curProf = cast ? cast.getProfile(speakerName) : null;
+    const nextVoice = MultiVoiceTTS.cycleSpeakerVoice(
+        cast ? cast.lessonKey : String(activeListeningItem.id || "listening"),
+        speakerName,
+        curProf?.voiceObj?.uri || ""
+    );
+    if (!nextVoice) {
+        showToast("Trình duyệt hiện chỉ có 1 giọng tiếng Anh — hệ thống đang tự phân biệt nhân vật bằng cao độ tự nhiên.", "warning");
+        return;
+    }
+    refreshListeningVoiceCastBarUI();
+    showToast(`🎙️ Đã đổi giọng "${speakerName}" → ${MultiVoiceTTS.shortVoiceLabel(nextVoice.voice)}`);
+    if (listeningIsPlaying) {
+        playListeningSequenceFrom(listeningSentenceCursor);
+    }
+}
+
+if (typeof MultiVoiceTTS !== "undefined") {
+    MultiVoiceTTS.onVoicesChanged(() => {
+        if (activeListeningItem) refreshListeningVoiceCastBarUI();
+    });
+}
 
 function renderSentenceWithWordSpans(sentence, sentIdx) {
     const raw = String(sentence || "");
@@ -172,9 +267,10 @@ function highlightMainListeningWordAtChar(sentIdx, charIndex) {
 function renderAudioPlayerControls(ex, singleSentenceMode = false) {
     const resolvedUrl = getResolvedAudioUrl(ex);
     const hasExternalUrl = Boolean(resolvedUrl);
-    const sentences = getSentencesOfActiveListening();
+    const entries = getListeningEntries(ex);
+    const sentences = entries.map(e => e.text);
+    const voiceCast = getActiveListeningVoiceCast(true);
     const hasTranscript = Boolean(sentences.length || String(ex.audioText || ex.transcript || "").trim());
-    const tLines = Array.isArray(ex.transcriptLines) && ex.transcriptLines.length ? ex.transcriptLines : null;
     return `
         <div class="p-4 rounded-2xl bg-slate-950/90 border border-white/10 space-y-3">
             ${hasExternalUrl ? `
@@ -189,6 +285,7 @@ function renderAudioPlayerControls(ex, singleSentenceMode = false) {
                     <input id="listening-sentence-seek" type="range" min="0" max="${Math.max(0, sentences.length - 1)}" step="1" value="${Math.min(Math.max(0, sentences.length - 1), listeningSentenceCursor)}" oninput="listeningJumpToSentence(Number(this.value), false)" onchange="listeningJumpToSentence(Number(this.value), true)" class="flex-1 accent-cyan-400 cursor-pointer" title="Kéo để tua đến bất kỳ câu nào">
                 </div>
             ` : ""}
+            ${renderListeningVoiceCastBarHtml(voiceCast)}
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <button id="listening-play-toggle-btn" onclick="listeningTogglePlay(${singleSentenceMode})" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-xs shadow-lg">${listeningIsPlaying ? "⏸ Tạm dừng" : "▶ Phát Audio"}</button>
@@ -209,25 +306,28 @@ function renderAudioPlayerControls(ex, singleSentenceMode = false) {
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                <span id="listening-player-status">${hasExternalUrl && !hasTranscript ? "Đang dùng trình phát tệp âm thanh gốc của bạn (không tự bịa transcript)" : "Sẵn sàng phát âm thanh (Đồng bộ thực theo sự kiện onstart / onboundary)"}</span>
+                <span id="listening-player-status">${hasExternalUrl && !hasTranscript ? "Đang dùng trình phát tệp âm thanh gốc của bạn (không tự bịa transcript)" : (voiceCast && voiceCast.isMultiSpeaker ? `Sẵn sàng phát đa giọng (${voiceCast.speakers.length} nhân vật — không đọc tên nhân vật)` : "Sẵn sàng phát âm thanh (Đồng bộ thực theo sự kiện onstart / onboundary)")}</span>
                 <div class="flex items-center gap-2">
                     <span id="listening-sentence-indicator"></span>
                     ${!singleSentenceMode && sentences.length ? `<button type="button" onclick="toggleMainListeningLiveSubtitles()" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-bold">📜 Hiện/Ẩn Phụ Đề Phát Sáng</button>` : ""}
                     ${hasTranscript ? `<button onclick="runAIListeningCoach()" class="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/30 text-violet-200 font-bold">🤖 AI Giải thích cụm từ khó</button>` : ""}
                 </div>
             </div>
-            ${!singleSentenceMode && sentences.length ? `
+            ${!singleSentenceMode && entries.length ? `
                 <div id="main-listening-live-subtitles" onwheel="listeningUserScrollUntil = Date.now() + 4000" ontouchmove="listeningUserScrollUntil = Date.now() + 4000" class="${listeningLiveSubOpen ? "" : "hidden"} pt-2 border-t border-white/10 space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs">
-                    ${sentences.map((s, idx) => {
-                        const viLine = tLines && tLines[idx]?.translationVi ? tLines[idx].translationVi : "";
+                    ${entries.map((entry, idx) => {
+                        const prof = voiceCast && entry.speaker ? voiceCast.getProfile(entry.speaker) : null;
+                        const speakerTag = voiceCast && voiceCast.isMultiSpeaker && entry.speaker
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${prof?.palette?.badge || "bg-cyan-500/15 text-cyan-300 border-cyan-500/35"} shrink-0 mr-1.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${prof?.palette?.dot || "#22d3ee"}"></span>${escHtml(entry.speaker)}</span>`
+                            : "";
                         return `
                             <div id="main-lis-trow-${idx}" data-main-lis-trow="${idx}" onclick="listeningJumpToSentence(${idx}, true)" class="cursor-pointer p-2.5 rounded-xl border border-white/5 bg-slate-900/70 hover:border-cyan-500/40 transition-all duration-200">
                                 <div class="flex items-start gap-2">
                                     <span class="main-lis-dot hidden text-cyan-300 animate-pulse shrink-0">🔊</span>
                                     <span class="text-[10px] font-mono text-slate-500 shrink-0 mt-0.5">${idx + 1}.</span>
                                     <div class="flex-1 min-w-0">
-                                        <p class="text-slate-200 leading-relaxed">${renderSentenceWithWordSpans(s, idx)}</p>
-                                        ${viLine ? `<p class="text-[11px] text-slate-400 italic mt-0.5">${escHtml(viLine)}</p>` : ""}
+                                        <p class="text-slate-200 leading-relaxed">${speakerTag}${renderSentenceWithWordSpans(entry.text, idx)}</p>
+                                        ${entry.translationVi ? `<p class="text-[11px] text-slate-400 italic mt-0.5">${escHtml(entry.translationVi)}</p>` : ""}
                                     </div>
                                 </div>
                             </div>
@@ -319,19 +419,14 @@ function changeListeningSpeed(val) {
 }
 
 function getSentencesOfActiveListening() {
-    if (!activeListeningItem) return [];
-    if (Array.isArray(activeListeningItem.sentences) && activeListeningItem.sentences.length > 0) {
-        return activeListeningItem.sentences;
-    }
-    const raw = String(activeListeningItem.audioText || activeListeningItem.transcript || "").trim();
-    if (!raw) return [];
-    return raw.match(/[^.!?]+[.!?]+/g) || [raw];
+    return getListeningEntries(activeListeningItem).map(e => e.text);
 }
 
 function listeningPlayAudio(singleSentenceMode = false) {
     if (!activeListeningItem) return;
     const extAudio = document.getElementById("ext-audio-el");
-    const sentences = getSentencesOfActiveListening();
+    const entries = getListeningEntries(activeListeningItem);
+    const sentences = entries.map(e => e.text);
     if (extAudio && sentences.length === 0) {
         extAudio.playbackRate = listeningSpeed;
         extAudio.play().catch(() => showToast("Không thể tự phát audio; hãy bấm nút Play trên trình phát.", "warning"));
@@ -347,12 +442,15 @@ function listeningPlayAudio(singleSentenceMode = false) {
     }
 
     if (singleSentenceMode) {
-        const sent = sentences[dictationIdx] || "";
+        const entry = entries[dictationIdx] || { speaker: "", text: "" };
+        const cast = getActiveListeningVoiceCast();
+        const profile = cast ? cast.getProfile(entry.speaker) : null;
+        const spkTag = cast && cast.isMultiSpeaker && entry.speaker ? ` • ${entry.speaker}` : "";
         const stEl = document.getElementById("listening-player-status");
-        if (stEl) stEl.textContent = `🔊 Đang phát câu ${dictationIdx + 1}/${sentences.length} (${listeningSpeed}x)...`;
-        speakText(sent, listeningSpeed, () => {
-            if (stEl) stEl.textContent = `Đã phát xong câu ${dictationIdx + 1}/${sentences.length}.`;
-        });
+        if (stEl) stEl.textContent = `🔊 Đang phát câu ${dictationIdx + 1}/${sentences.length}${spkTag} (${listeningSpeed}x)...`;
+        speakText(entry.text, listeningSpeed, () => {
+            if (stEl) stEl.textContent = `Đã phát xong câu ${dictationIdx + 1}/${sentences.length}${spkTag}.`;
+        }, profile);
         return;
     }
 
@@ -361,11 +459,16 @@ function listeningPlayAudio(singleSentenceMode = false) {
 }
 
 function playListeningSequenceFrom(startIdx) {
-    const sentences = getSentencesOfActiveListening();
+    if (listeningTurnTimeoutId) {
+        clearTimeout(listeningTurnTimeoutId);
+        listeningTurnTimeoutId = null;
+    }
+    const entries = getListeningEntries(activeListeningItem);
     const toggleBtn = document.getElementById("listening-play-toggle-btn");
-    if (!listeningIsPlaying || startIdx >= sentences.length) {
+    if (!listeningIsPlaying || startIdx >= entries.length) {
         listeningIsPlaying = false;
         listeningActiveUtterance = null;
+        listeningPlayToken++;
         listeningSentenceCursor = 0;
         clearMainListeningWordHighlights();
         highlightMainListeningSentence(-1, { skipScroll: true });
@@ -374,48 +477,69 @@ function playListeningSequenceFrom(startIdx) {
         if (stEl) stEl.textContent = "✅ Đã phát hết đoạn nghe.";
         return;
     }
+    const myToken = ++listeningPlayToken;
+    const entry = entries[startIdx];
+    const cast = getActiveListeningVoiceCast();
+    const profile = cast ? cast.getProfile(entry.speaker) : null;
+    const spkLabel = cast && cast.isMultiSpeaker && entry.speaker ? ` • ${entry.speaker}` : "";
+
     listeningSentenceCursor = startIdx;
     highlightMainListeningSentence(startIdx);
     if (toggleBtn) toggleBtn.textContent = "⏸ Tạm dừng";
     const stEl = document.getElementById("listening-player-status");
     const indEl = document.getElementById("listening-sentence-indicator");
-    if (stEl) stEl.textContent = `🔊 Đang phát câu ${startIdx + 1}/${sentences.length} (${listeningSpeed}x)...`;
-    if (indEl) indEl.textContent = `Câu ${startIdx + 1} / ${sentences.length}`;
+    if (stEl) stEl.textContent = `🔊 Đang phát câu ${startIdx + 1}/${entries.length}${spkLabel} (${listeningSpeed}x)...`;
+    if (indEl) indEl.textContent = `Câu ${startIdx + 1} / ${entries.length}${spkLabel}`;
 
     // Real event-driven SpeechSynthesis (onstart + onboundary word highlight + onend) — ZERO fake setInterval!
-    const textToSpeak = String(sentences[startIdx] || "").trim();
+    // Speaks ONLY entry.text (NEVER speaks "Ben:" / "Maya:" speaker prefixes aloud!)
+    const textToSpeak = String(entry.text || "").trim();
     if (!("speechSynthesis" in window) || !textToSpeak) {
-        if (listeningIsPlaying) playListeningSequenceFrom(startIdx + 1);
+        if (listeningIsPlaying && myToken === listeningPlayToken) playListeningSequenceFrom(startIdx + 1);
         return;
     }
     try { window.speechSynthesis.cancel(); } catch {}
     const utt = new SpeechSynthesisUtterance(textToSpeak);
-    utt.lang = "en-US";
-    utt.rate = Math.max(0.5, Math.min(1.6, Number(listeningSpeed) || 1.0));
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const enVoice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-    if (enVoice) utt.voice = enVoice;
+    const clampedRate = Math.max(0.5, Math.min(1.6, Number(listeningSpeed) || 1.0));
+    if (typeof MultiVoiceTTS !== "undefined") {
+        MultiVoiceTTS.applyProfileToUtterance(utt, profile, clampedRate);
+    } else {
+        utt.lang = "en-US";
+        utt.rate = clampedRate;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const enVoice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+        if (enVoice) utt.voice = enVoice;
+    }
 
     listeningActiveUtterance = utt;
     utt.onstart = () => {
-        if (listeningActiveUtterance !== utt) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
         highlightMainListeningSentence(startIdx);
     };
     utt.onboundary = (e) => {
-        if (listeningActiveUtterance !== utt || !listeningIsPlaying) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken || !listeningIsPlaying) return;
         if (!e.name || e.name === "word") {
             highlightMainListeningWordAtChar(startIdx, Number(e.charIndex) || 0);
         }
     };
     utt.onend = () => {
-        if (listeningActiveUtterance !== utt) return;
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
         clearMainListeningWordHighlights();
         if (listeningIsPlaying) {
-            playListeningSequenceFrom(startIdx + 1);
+            const nextEntry = entries[startIdx + 1];
+            const speakerChanged = Boolean(nextEntry && entry.speaker && nextEntry.speaker && entry.speaker.toLowerCase() !== nextEntry.speaker.toLowerCase());
+            const pauseMs = speakerChanged ? 220 : 80;
+            listeningTurnTimeoutId = setTimeout(() => {
+                listeningTurnTimeoutId = null;
+                if (listeningIsPlaying && myToken === listeningPlayToken) {
+                    playListeningSequenceFrom(startIdx + 1);
+                }
+            }, pauseMs);
         }
     };
-    utt.onerror = () => {
-        if (listeningActiveUtterance !== utt) return;
+    utt.onerror = (ev) => {
+        if (listeningActiveUtterance !== utt || myToken !== listeningPlayToken) return;
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
         clearMainListeningWordHighlights();
         if (listeningIsPlaying) {
             listeningIsPlaying = false;
@@ -508,6 +632,11 @@ function listeningReplayAudio(singleSentenceMode = false) {
 function listeningStopAudio() {
     listeningIsPlaying = false;
     listeningActiveUtterance = null;
+    listeningPlayToken++;
+    if (listeningTurnTimeoutId) {
+        clearTimeout(listeningTurnTimeoutId);
+        listeningTurnTimeoutId = null;
+    }
     if (listeningAudioSyncAbort) {
         try { listeningAudioSyncAbort.abort(); } catch {}
         listeningAudioSyncAbort = null;
@@ -537,6 +666,7 @@ function openListeningExercise(id, customItem = null) {
     clearInterval(fullTestTimerId);
     listeningStopAudio();
     activeListeningItem = ex;
+    activeListeningVoiceCast = null;
     listeningSentenceCursor = 0;
     listeningStartedAt = Date.now();
 
@@ -1049,12 +1179,23 @@ function finalizeListeningCompletion(scorePct, meta = {}) {
     const trBox = document.getElementById("listening-transcript-box");
     if (trBox) {
         trBox.classList.remove("hidden");
+        const entries = getListeningEntries(activeListeningItem);
+        const cast = getActiveListeningVoiceCast();
+        const transcriptBodyHtml = (cast && cast.isMultiSpeaker && entries.length)
+            ? `<div class="space-y-1.5 text-sm text-slate-200 leading-relaxed">${entries.map(e => {
+                const prof = cast.getProfile(e.speaker);
+                const tag = e.speaker
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${prof?.palette?.badge || "bg-cyan-500/15 text-cyan-300 border-cyan-500/35"} mr-1.5">${escHtml(e.speaker)}</span>`
+                    : "";
+                return `<p>${tag}${escHtml(e.text)}</p>`;
+            }).join("")}</div>`
+            : `<p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escHtml(activeListeningItem.transcript)}</p>`;
         trBox.innerHTML = `
             <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">📜 Transcript bài nghe (Mở khóa sau khi hoàn thành)</span>
                 <button onclick="listeningReplayAudio(false)" class="text-xs font-bold text-violet-300 hover:underline">🔊 Nghe lại toàn bài</button>
             </div>
-            <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">${escHtml(activeListeningItem.transcript)}</p>
+            ${transcriptBodyHtml}
         `;
     }
 
