@@ -426,15 +426,27 @@ function selectTranslationLesson(lessonId, options = {}) {
     activeTransHints = Array.isArray(lesson.hints) ? lesson.hints : [];
     const hintsEl = document.getElementById("trans-hints-list");
     if (hintsEl) {
-        hintsEl.innerHTML = activeTransHints.map((h, idx) => `
-            <li class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-white/10 hover:border-amber-400/40 transition">
-                <div>
-                    <span class="font-extrabold text-amber-300">${escHtml(h.en)}</span>
-                    <span class="text-slate-400">: ${escHtml(h.vi)}</span>
+        hintsEl.innerHTML = activeTransHints.map((h, idx) => {
+            const isHard = Boolean(h && h.hard);
+            const liCls = isHard
+                ? "flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-violet-400/30 hover:border-violet-400/60 transition"
+                : "flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-white/10 hover:border-amber-400/40 transition";
+            const enCls = isHard ? "font-extrabold text-violet-300" : "font-extrabold text-amber-300";
+            const badgeHtml = isHard
+                ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/35 text-violet-200 text-[10px] font-bold align-middle">✨ Từ khó</span>`
+                : "";
+            const btnCls = isHard
+                ? "px-2 py-0.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 text-[11px] font-bold shrink-0"
+                : "px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold shrink-0";
+            return `
+            <li class="${liCls}">
+                <div class="leading-snug">
+                    <span class="${enCls}">${escHtml(h.en)}</span>
+                    <span class="text-slate-400">: ${escHtml(h.vi)}</span>${badgeHtml}
                 </div>
-                <button type="button" onclick="insertTranslationHintByIdx(${idx})" class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold shrink-0">+ Chèn</button>
-            </li>
-        `).join("");
+                <button type="button" onclick="insertTranslationHintByIdx(${idx})" class="${btnCls}">+ Chèn</button>
+            </li>`;
+        }).join("");
     }
 
     // Restore saved draft into Right Pane textarea
