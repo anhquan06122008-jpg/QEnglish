@@ -423,17 +423,29 @@ function selectTranslationLesson(lessonId, options = {}) {
     const viStats = document.getElementById("trans-vi-stats");
     if (viStats) viStats.textContent = `${viWords} từ • ${viSents} câu`;
 
-    activeTransHints = Array.isArray(lesson.hints) ? lesson.hints : [];
+    const rawHints = Array.isArray(lesson.hints) ? lesson.hints : [];
+    // Show expressive/hard vocabulary hints FIRST so learners immediately see them above the fold!
+    activeTransHints = [
+        ...rawHints.filter(h => h && h.hard),
+        ...rawHints.filter(h => h && !h.hard)
+    ];
+    const hardCount = activeTransHints.filter(h => h && h.hard).length;
+    const hintsCountEl = document.getElementById("trans-hints-count");
+    if (hintsCountEl) {
+        hintsCountEl.textContent = hardCount > 0
+            ? `${activeTransHints.length} từ • ${hardCount} ✨ Từ khó`
+            : `${activeTransHints.length} từ`;
+    }
     const hintsEl = document.getElementById("trans-hints-list");
     if (hintsEl) {
         hintsEl.innerHTML = activeTransHints.map((h, idx) => {
             const isHard = Boolean(h && h.hard);
             const liCls = isHard
-                ? "flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-violet-400/30 hover:border-violet-400/60 transition"
-                : "flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-white/10 hover:border-amber-400/40 transition";
+                ? "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-violet-950/35 border border-violet-400/35 hover:border-violet-400/70 transition"
+                : "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 hover:border-amber-400/40 transition";
             const enCls = isHard ? "font-extrabold text-violet-300" : "font-extrabold text-amber-300";
             const badgeHtml = isHard
-                ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/35 text-violet-200 text-[10px] font-bold align-middle">✨ Từ khó</span>`
+                ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 rounded-md bg-violet-500/25 border border-violet-400/40 text-violet-200 text-[10px] font-bold align-middle">✨ Từ khó</span>`
                 : "";
             const btnCls = isHard
                 ? "px-2 py-0.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 text-[11px] font-bold shrink-0"
@@ -442,7 +454,7 @@ function selectTranslationLesson(lessonId, options = {}) {
             <li class="${liCls}">
                 <div class="leading-snug">
                     <span class="${enCls}">${escHtml(h.en)}</span>
-                    <span class="text-slate-400">: ${escHtml(h.vi)}</span>${badgeHtml}
+                    <span class="text-slate-300">: ${escHtml(h.vi)}</span>${badgeHtml}
                 </div>
                 <button type="button" onclick="insertTranslationHintByIdx(${idx})" class="${btnCls}">+ Chèn</button>
             </li>`;

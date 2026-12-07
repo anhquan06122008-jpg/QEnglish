@@ -360,7 +360,7 @@ select optgroup {
     display: flex;
     align-items: stretch;
     width: 100%;
-    height: clamp(460px, 64vh, 760px);
+    height: clamp(540px, 72vh, 840px);
 }
 
 .trans-pane-left {
