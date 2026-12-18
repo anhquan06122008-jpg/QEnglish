@@ -1074,6 +1074,18 @@ const CloudClient = {
             if (a.history || b.history) {
                 out.history = mergeByKey(a.history, b.history, h => String(h.id || h.at || JSON.stringify(h))).slice(0, 120);
             }
+            if (a.rolePlayHistory || b.rolePlayHistory || a.deletedRolePlayIds || b.deletedRolePlayIds) {
+                const delRp = Array.from(new Set([
+                    ...(Array.isArray(b.deletedRolePlayIds) ? b.deletedRolePlayIds : []),
+                    ...(Array.isArray(a.deletedRolePlayIds) ? a.deletedRolePlayIds : [])
+                ].map(String))).slice(-300);
+                const delRpSet = new Set(delRp);
+                out.deletedRolePlayIds = delRp;
+                out.rolePlayHistory = mergeByKey(a.rolePlayHistory, b.rolePlayHistory, r => String(r.id || r.completedAt || JSON.stringify(r)))
+                    .filter(r => !delRpSet.has(String(r.id || "")))
+                    .sort((x, y) => new Date(y.completedAt || 0) - new Date(x.completedAt || 0))
+                    .slice(0, 150);
+            }
             extraKeys.forEach(k => {
                 if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
             });

@@ -148,6 +148,11 @@ function startSpeakingMode(mode) {
         document.getElementById("speaking-session")?.classList.remove("hidden");
         if (typeof LearningHub !== "undefined") LearningHub.setSkillOuterPanelsVisible("speaking", false);
         renderCustomTopicSetupScreen();
+    } else if (normalizedMode === "role-play") {
+        document.getElementById("speaking-topics-list")?.classList.add("hidden");
+        document.getElementById("speaking-session")?.classList.remove("hidden");
+        if (typeof LearningHub !== "undefined") LearningHub.setSkillOuterPanelsVisible("speaking", false);
+        if (typeof initRolePlayMode === "function") initRolePlayMode();
     } else {
         document.getElementById("speaking-session")?.classList.add("hidden");
         document.getElementById("speaking-topics-list")?.classList.remove("hidden");
@@ -1756,6 +1761,10 @@ async function toggleTopicRecording() {
 }
 
 function stopActiveSpeakingCapture() {
+    // Stop Role Play timers & capture cleanly if active
+    if (typeof stopRolePlayCaptureAndTimers === "function") {
+        stopRolePlayCaptureAndTimers();
+    }
     // Stop Conversation Manual Recorder cleanly
     convRecStoppingAction = "cancel";
     convRecSessionId++;

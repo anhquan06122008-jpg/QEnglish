@@ -669,6 +669,52 @@ begin
     end loop;
 end $$;
 
+-- 12b. PEN301 Speaking Role Play Exam Attempts (Normalized multi-device history table with RLS)
+create table if not exists public.user_roleplay_attempts (
+    id text not null,
+    user_id uuid not null references auth.users(id) on delete cascade,
+    unit_number integer not null default 1,
+    unit_title text not null default '',
+    topic_id text not null default '',
+    topic_title text not null default '',
+    user_role text not null check (user_role in ('A', 'B')),
+    ai_role text not null check (ai_role in ('A', 'B')),
+    part1_score numeric(4,2) not null default 0,
+    part2_score numeric(4,2) not null default 0,
+    overall_score numeric(4,2) not null default 0,
+    cefr_estimate text not null default 'B1',
+    summary_vi text not null default '',
+    part1_transcript jsonb not null default '[]'::jsonb,
+    part2_transcript jsonb not null default '[]'::jsonb,
+    evaluation_payload jsonb not null default '{}'::jsonb,
+    duration_sec integer not null default 0,
+    completed_at timestamptz not null default now(),
+    primary key (user_id, id)
+);
+
+create index if not exists idx_user_roleplay_attempts_user_completed
+    on public.user_roleplay_attempts (user_id, completed_at desc);
+
+alter table public.user_roleplay_attempts enable row level security;
+
+drop policy if exists "Users manage own roleplay attempts" on public.user_roleplay_attempts;
+create policy "Users manage own roleplay attempts"
+on public.user_roleplay_attempts for all
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+alter table public.user_roleplay_attempts replica identity full;
+
+do $$
+begin
+    if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'user_roleplay_attempts'
+    ) then
+        alter publication supabase_realtime add table public.user_roleplay_attempts;
+    end if;
+end $$;
+
 -- 13. Explicit least-privilege table grants for authenticated users (RLS still isolates by auth.uid())
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on table
@@ -696,5 +742,6 @@ grant select, insert, update, delete on table
     public.source_references,
     public.ai_generated_exercises,
     public.question_sets,
-    public.learning_history
+    public.learning_history,
+    public.user_roleplay_attempts
 to authenticated;

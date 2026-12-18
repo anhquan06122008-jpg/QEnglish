@@ -502,7 +502,7 @@ const MultiVoiceTTS = {
 
 MultiVoiceTTS.init();
 
-function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback, voiceProfile = null) {
+function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback, voiceProfile = null, onBoundaryCallback = null) {
     const token = ++_activeSpeechToken;
     const remaining = String(fullText || "").slice(sliceOffset).trim();
     if (!remaining) {
@@ -541,6 +541,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
         customRate: customRate !== null && customRate !== undefined ? Number(customRate) : null,
         voiceProfile: voiceProfile || null,
         onEndCallback: typeof onEndCallback === "function" ? onEndCallback : null,
+        onBoundaryCallback: typeof onBoundaryCallback === "function" ? onBoundaryCallback : null,
         started: false,
         startedAt: Date.now(),
         watchdogId: null
@@ -562,7 +563,13 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     };
     utterance.onboundary = (ev) => {
         if (_activeSpeechState && _activeSpeechState.token === token && typeof ev.charIndex === "number") {
-            _activeSpeechState.charIndex = sliceOffset + ev.charIndex;
+            const absIdx = sliceOffset + ev.charIndex;
+            _activeSpeechState.charIndex = absIdx;
+            if (typeof _activeSpeechState.onBoundaryCallback === "function") {
+                try {
+                    _activeSpeechState.onBoundaryCallback(absIdx, ev.charLength || 0, _activeSpeechState.fullText);
+                } catch (e) {}
+            }
         }
     };
     utterance.onend = () => finishOnce();
@@ -604,7 +611,7 @@ function _startUtteranceSegment(fullText, sliceOffset, customRate, onEndCallback
     return true;
 }
 
-function speakText(text, customRate = null, onEndCallback = null, voiceProfile = null) {
+function speakText(text, customRate = null, onEndCallback = null, voiceProfile = null, onBoundaryCallback = null) {
     const cleanText = String(text || "").trim();
     if (!cleanText) {
         if (typeof onEndCallback === "function") onEndCallback();
@@ -619,7 +626,7 @@ function speakText(text, customRate = null, onEndCallback = null, voiceProfile =
     _activeSpeechToken++;
     _activeSpeechState = null;
     try { window.speechSynthesis.cancel(); } catch (e) {}
-    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback, voiceProfile);
+    return _startUtteranceSegment(cleanText, 0, customRate, onEndCallback, voiceProfile, onBoundaryCallback);
 }
 
 function stopSpeech() {
@@ -676,7 +683,7 @@ function updateSpeechRate(val, opts = {}) {
         _activeSpeechState = null;
         try { window.speechSynthesis.cancel(); } catch (e) {}
         setTimeout(() => {
-            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback, snap.voiceProfile || null);
+            _startUtteranceSegment(snap.fullText, resumeIdx, null, snap.onEndCallback, snap.voiceProfile || null, snap.onBoundaryCallback || null);
         }, 40);
     }
 

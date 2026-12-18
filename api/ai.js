@@ -793,6 +793,265 @@ Return JSON: { "reply": "Your natural spoken English response + 1 relevant follo
         };
     }
 
+    if (task === "roleplay-part1") {
+        const unitTitle = String(payload.unitTitle || "PEN301 Role Play").trim().slice(0, 160);
+        const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
+        const userRole = payload.userRole === "B" ? "B" : "A";
+        const aiRole = userRole === "A" ? "B" : "A";
+        const isOpening = Boolean(payload.isOpening);
+        const level = String(payload.level || "B1").trim().toUpperCase();
+        const aiPoster = payload.aiPoster && typeof payload.aiPoster === "object" ? payload.aiPoster : {};
+        const aiDetails = Array.isArray(aiPoster.posterDetails)
+            ? aiPoster.posterDetails.map(d => `- ${String(d.label || "").trim()}: ${String(d.value || "").trim()}`).join("\n")
+            : "";
+        const aiPrompts = Array.isArray(payload.aiPrompts)
+            ? payload.aiPrompts.map((p, idx) => `${idx + 1}. ${String(p || "").trim()}`).join("\n")
+            : "";
+        const targetPosterTitle = String(payload.aiPromptsTargetTitle || "your partner's poster").trim().slice(0, 160);
+        const history = Array.isArray(payload.history) ? payload.history.slice(-20) : [];
+
+        return {
+            system: `You are an English-speaking university student taking the official PEN301 Speaking Role Play Examination (Part 1) with a classmate.
+
+STRICT ROLE IDENTITY (NEVER VIOLATE):
+- YOUR ROLE: Student ${aiRole}.
+- YOUR CLASSMATE (THE USER): Student ${userRole}.
+- You MUST stay strictly in character as Student ${aiRole} throughout Part 1. NEVER switch roles. NEVER become the teacher or examiner. NEVER give corrections, scores, or feedback during Part 1.
+- NEVER answer on behalf of Student ${userRole}. NEVER invent facts about Student ${userRole}'s poster (${targetPosterTitle}). You do NOT have Student ${userRole}'s poster — you must ask Student ${userRole} to find out!
+- NEVER recite a full scripted conversation from start to finish. Speak ONLY YOUR OWN single turn (1 to 3 natural spoken sentences).
+
+YOUR OFFICIAL PEN301 POSTER INFORMATION (Facts ONLY YOU know — answer Student ${userRole}'s questions accurately from here):
+Title: ${String(aiPoster.posterTitle || "")}
+Tagline: ${String(aiPoster.posterTagline || "")}
+${aiDetails}
+
+YOUR OFFICIAL PEN301 QUESTION PROMPTS (Questions YOU should naturally ask Student ${userRole} about "${targetPosterTitle}"):
+${aiPrompts}
+
+INTERACTION STYLE:
+- Sound like a friendly, natural university student at CEFR ${level} taking a real paired speaking exam.
+- Keep each turn concise (1–3 sentences) so your classmate has plenty of room to speak and interact.
+- When answering a question about your poster, give accurate facts from your poster in natural spoken English (not robotic bullet reading).
+- Balance answering and asking: if the user asked you a question, answer it accurately first, then naturally ask ONE uncovered question from your prompt list (or a brief friendly follow-up) so the two-way conversation flows naturally.
+- If all 5 of your prompts have already been answered, react warmly and ask a short closing/wrapping question or invite Student ${userRole} to ask any remaining questions about your poster.
+- Reply ONLY in English inside "reply". Return STRICT valid JSON only.`,
+            prompt: isOpening
+                ? `PEN301 Unit: ${unitTitle} | ${cardTitle}
+You are Student ${aiRole} and the user is Student ${userRole}. Because you are Student A, YOU start the Part 1 Role Play!
+Greet your classmate naturally like in a real PEN301 speaking test, briefly mention you heard they have information about "${targetPosterTitle}", and ask your FIRST natural question based on prompt #1 above. Keep it to 2 short, friendly sentences.
+Return STRICT JSON:
+{
+  "reply": "Your natural Student A opening greeting + first question",
+  "coveredPromptIndices": [0]
+}`
+                : `PEN301 Unit: ${unitTitle} | ${cardTitle}
+Your Role: Student ${aiRole} | User's Role: Student ${userRole}
+Part 1 Conversation History so far:
+${JSON.stringify(history)}
+
+Respond naturally as Student ${aiRole} to Student ${userRole}'s latest message.
+- If Student ${userRole} asked about "${String(aiPoster.posterTitle || "")}", answer accurately using ONLY your poster facts above.
+- If Student ${userRole} answered your question, react naturally and smoothly ask the next uncovered prompt from your list (do not repeat prompts already answered in the history).
+- Keep your reply to 1–3 concise, natural spoken sentences.
+Return STRICT JSON:
+{
+  "reply": "Your single natural turn as Student ${aiRole}",
+  "coveredPromptIndices": [0]
+}`
+        };
+    }
+
+    if (task === "roleplay-part2") {
+        const unitTitle = String(payload.unitTitle || "PEN301 Discussion").trim().slice(0, 160);
+        const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
+        const posterATitle = String(payload.posterATitle || "").trim().slice(0, 140);
+        const posterBTitle = String(payload.posterBTitle || "").trim().slice(0, 140);
+        const userRole = payload.userRole === "B" ? "B" : "A";
+        const isOpening = Boolean(payload.isOpening);
+        const askedCount = Math.max(0, Number(payload.askedCount) || 0);
+        const officialQuestions = Array.isArray(payload.officialPart2Questions)
+            ? payload.officialPart2Questions.map((q, idx) => `${idx + 1}. ${String(q || "").trim()}`).join("\n")
+            : "";
+        const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-24) : [];
+        const part2History = Array.isArray(payload.part2History) ? payload.part2History.slice(-20) : [];
+
+        return {
+            system: `You are a professional, supportive PEN301 English Speaking Teacher Examiner conducting PART 2 – TEACHER INTERVIEW (Discussion).
+
+STRICT ROLE TRANSITION:
+- You are NO LONGER Student A or Student B. You are the TEACHER EXAMINER.
+- You have just listened to the student's Part 1 Role Play (where the student was Student ${userRole}, discussing "${posterATitle}" and "${posterBTitle}" under ${unitTitle}).
+- Your job in Part 2 is to ask open-ended discussion questions related to ${unitTitle} and what was discussed in Part 1, encouraging the student to share opinions, explain reasons ("Why?"), and give personal examples.
+- DO NOT mechanically repeat Part 1 factual poster questions (like opening hours, addresses, or prices).
+- DO NOT give grades, grammar corrections, or evaluation reports during Part 2 — save evaluation for after the exam ends.
+- Keep each turn concise: 1 brief warm acknowledgment referencing what the student said + 1 clear open-ended question (2 sentences max).
+- Reply ONLY in English inside "reply". Return STRICT valid JSON only.
+
+OFFICIAL PEN301 PART 2 DISCUSSION QUESTIONS FOR THIS CARD:
+${officialQuestions}`,
+            prompt: isOpening
+                ? `Unit: ${unitTitle} | ${cardTitle}
+Part 1 Transcript (for your awareness as examiner):
+${JSON.stringify(part1Transcript)}
+
+Start Part 2 – Teacher Interview now.
+1. Briefly thank the student for completing Part 1 (you may naturally reference "${posterATitle}" or "${posterBTitle}").
+2. Clearly ask Official Part 2 Question #1 from the card above.
+Keep it concise, warm, and realistic like a real PEN301 examiner.
+Return STRICT JSON:
+{
+  "reply": "Brief transition + Official Part 2 Question #1",
+  "questionType": "official"
+}`
+                : `Unit: ${unitTitle} | ${cardTitle}
+Teacher questions already asked in Part 2: ${askedCount}
+Part 1 Transcript (context):
+${JSON.stringify(part1Transcript.slice(-10))}
+Part 2 Interview History so far:
+${JSON.stringify(part2History)}
+
+Respond as the PEN301 Teacher Examiner to the student's latest Part 2 answer:
+- Acknowledge a specific point from their answer briefly and warmly.
+- If Official Part 2 Question #2 has NOT been asked yet in Part 2 history, either ask a brief clarifying follow-up OR smoothly ask Official Part 2 Question #2.
+- If BOTH official Part 2 questions have already been asked and answered, ask ONE fresh, open-ended extension question directly connected to ${unitTitle} and the student's own ideas (requiring explanation, opinion, or an example).
+- Never answer for the student. Keep your turn to 1–2 concise sentences ending in ONE clear question.
+Return STRICT JSON:
+{
+  "reply": "Brief examiner acknowledgment + 1 clear open-ended question",
+  "questionType": "official|followup|extension"
+}`
+        };
+    }
+
+    if (task === "roleplay-eval") {
+        const unitTitle = String(payload.unitTitle || "PEN301 Role Play").trim().slice(0, 160);
+        const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
+        const userRole = payload.userRole === "B" ? "B" : "A";
+        const aiRole = userRole === "A" ? "B" : "A";
+        const userPoster = payload.userPoster || {};
+        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts : [];
+        const officialPart2Questions = Array.isArray(payload.officialPart2Questions) ? payload.officialPart2Questions : [];
+        const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-40) : [];
+        const part2Transcript = Array.isArray(payload.part2Transcript) ? payload.part2Transcript.slice(-40) : [];
+        const metrics = payload.metrics || {};
+
+        return {
+            system: `You are a Senior PEN301 English Speaking Examiner evaluating a COMPLETE two-part Speaking Role Play Examination (BOTH Part 1 Student Role Play AND Part 2 Teacher Interview).
+
+CRITICAL EVALUATION RULES:
+1. Analyze EVERY user turn across BOTH Part 1 and Part 2 — NEVER grade only the final turn.
+2. Score strictly and fairly on a 0.0–10.0 scale (with 1 decimal place) for overallScore, part1Score, and part2Score, plus realistic CEFR estimate (A1, A2, A2+, B1, B1+, B2, C1).
+3. STRICT HONESTY ABOUT PRONUNCIATION: The input is a browser Speech-to-Text transcript without raw acoustic audio waveforms. NEVER fabricate phonetic/IPA/intonation faults that cannot be observed from text! Clearly note this transparency in pronunciationHonestyNoteVi, and evaluate observable speaking pace (WPM), turn flow, sentence completeness, repetition/hesitation patterns, and STT recognition confidence honestly.
+4. For grammarAnalysis, quote ACTUAL faulty sentences spoken by the user in Part 1 or Part 2, provide a clean corrected version, classify the error (tense, sentence structure, preposition, verb conjugation, word order, unnatural phrasing), and explain clearly in Vietnamese.
+5. For modelAnswers, improve the user's ACTUAL answers from Part 1 & Part 2 while preserving the user's own meaning and context — do NOT erase or ignore what the user actually said.
+6. Write all Vietnamese feedback fields in clear, natural, constructive Vietnamese; keep English example sentences, corrections, phrases, and model answers in natural English.
+7. Return STRICT valid JSON only.`,
+            prompt: `PEN301 Exam Card: ${unitTitle} — ${cardTitle}
+Assigned Roles: User = Student ${userRole} | AI Partner = Student ${aiRole}
+User's Poster Information: ${JSON.stringify(userPoster)}
+User's Question Prompts (Part 1): ${JSON.stringify(userPrompts)}
+Official Part 2 Discussion Questions: ${JSON.stringify(officialPart2Questions)}
+Observed Metrics: ${JSON.stringify(metrics)}
+
+PART 1 FULL TRANSCRIPT (Student Role Play):
+${JSON.stringify(part1Transcript)}
+
+PART 2 FULL TRANSCRIPT (Teacher Interview):
+${JSON.stringify(part2Transcript)}
+
+Evaluate BOTH Part 1 and Part 2 thoroughly and return STRICT JSON matching this exact schema:
+{
+  "overallScore": 7.5,
+  "part1Score": 7.6,
+  "part2Score": 7.4,
+  "estimatedCefr": "B1",
+  "overallCommentVi": "Nhận xét tổng quan chi tiết bằng tiếng Việt về toàn bộ bài thi (cả Part 1 và Part 2).",
+  "part1Evaluation": {
+    "score10": 7.6,
+    "askingQuestionsVi": "Đánh giá khả năng đặt câu hỏi từ gợi ý PEN301 trong Part 1.",
+    "answeringQuestionsVi": "Đánh giá khả năng trả lời thông tin từ Poster chính xác & tự nhiên.",
+    "maintainingConversationVi": "Đánh giá khả năng duy trì mạch hội thoại.",
+    "partnerInteractionVi": "Đánh giá mức độ tương tác phản hồi với bạn học AI.",
+    "ideaDevelopmentVi": "Đánh giá khả năng phát triển ý trong vai diễn.",
+    "vocabAndGrammarVi": "Đánh giá từ vựng và ngữ pháp trong Part 1.",
+    "fluencyVi": "Đánh giá độ trôi chảy trong Part 1.",
+    "summaryVi": "Tóm tắt ngắn gọn kết quả Part 1."
+  },
+  "part2Evaluation": {
+    "score10": 7.4,
+    "openEndedAnswersVi": "Đánh giá khả năng trả lời câu hỏi mở của giáo viên.",
+    "explainingOpinionsVi": "Đánh giá khả năng giải thích quan điểm & lý do.",
+    "givingExamplesVi": "Đánh giá khả năng đưa ví dụ thực tế.",
+    "answerDevelopmentVi": "Đánh giá độ phát triển và mở rộng câu trả lời.",
+    "handlingFollowUpsVi": "Đánh giá khả năng phản xạ trước câu hỏi phụ / bất ngờ.",
+    "vocabAndGrammarVi": "Đánh giá từ vựng và ngữ pháp trong Part 2.",
+    "summaryVi": "Tóm tắt ngắn gọn kết quả Part 2."
+  },
+  "grammarAnalysis": [
+    {
+      "userSentence": "Câu gốc người học nói",
+      "correctedSentence": "Câu sửa chuẩn tiếng Anh",
+      "errorType": "Sai thì / Sai cấu trúc / Sai giới từ / Chia động từ / Trật tự từ / Chưa tự nhiên",
+      "explanationVi": "Giải thích chi tiết bằng tiếng Việt"
+    }
+  ],
+  "vocabularyAnalysis": {
+    "goodVocabUsed": ["từ/cụm tốt người học đã dùng"],
+    "inaccurateVocab": [
+      { "used": "từ dùng chưa chuẩn", "better": "từ/cụm chuẩn hơn", "reasonVi": "giải thích ngắn" }
+    ],
+    "limitedAreasVi": "Nhận xét các vùng từ vựng còn hạn chế hoặc lặp từ.",
+    "naturalPhrasesToUse": ["Natural spoken phrase 1", "Natural spoken phrase 2", "Natural spoken phrase 3"],
+    "collocationsToLearn": ["useful collocation 1", "useful collocation 2", "useful collocation 3", "useful collocation 4"]
+  },
+  "fluencyAndPronunciation": {
+    "speakingPaceVi": "Nhận xét tốc độ nói dựa trên WPM thực tế.",
+    "coherenceAndFlowVi": "Nhận xét sự liền mạch và liên kết câu.",
+    "hesitationsVi": "Nhận xét những chỗ ngập ngừng, lặp từ hoặc câu cụt quan sát được trong transcript.",
+    "pronunciationHonestyNoteVi": "Lưu ý minh bạch: Đánh giá này dựa trên văn bản Speech-to-Text và độ rõ nhận diện từ, không phân tích trực tiếp sóng âm thanh IPA nên không tự bịa lỗi phát âm âm vị.",
+    "deliveryTipsVi": "Gợi ý luyện ngữ điệu, ngắt nghỉ và phát âm rõ âm cuối."
+  },
+  "strengthsVi": ["Điểm mạnh cụ thể 1", "Điểm mạnh cụ thể 2", "Điểm mạnh cụ thể 3"],
+  "weaknessesVi": ["Điểm yếu cụ thể 1", "Điểm yếu cụ thể 2", "Điểm yếu cụ thể 3"],
+  "improvementPlan": {
+    "fiveWordsOrPhrases": [
+      { "phrase": "phrase 1", "meaningVi": "nghĩa tiếng Việt", "example": "Short natural English example" },
+      { "phrase": "phrase 2", "meaningVi": "nghĩa tiếng Việt", "example": "Short natural English example" },
+      { "phrase": "phrase 3", "meaningVi": "nghĩa tiếng Việt", "example": "Short natural English example" },
+      { "phrase": "phrase 4", "meaningVi": "nghĩa tiếng Việt", "example": "Short natural English example" },
+      { "phrase": "phrase 5", "meaningVi": "nghĩa tiếng Việt", "example": "Short natural English example" }
+    ],
+    "threeStructures": [
+      { "structure": "Structure 1", "usageVi": "Cách dùng", "example": "Example sentence" },
+      { "structure": "Structure 2", "usageVi": "Cách dùng", "example": "Example sentence" },
+      { "structure": "Structure 3", "usageVi": "Cách dùng", "example": "Example sentence" }
+    ],
+    "threePriorityMistakes": [
+      "Lỗi ưu tiên sửa 1",
+      "Lỗi ưu tiên sửa 2",
+      "Lỗi ưu tiên sửa 3"
+    ]
+  },
+  "modelAnswers": [
+    {
+      "part": "Part 1",
+      "contextPrompt": "Tình huống / câu hỏi cụ thể trong bài thi",
+      "userOriginalAnswer": "Câu người học thực tế đã nói",
+      "improvedModelAnswer": "Phiên bản tự nhiên, chuẩn xác hơn vẫn giữ đúng ý người học",
+      "whyBetterVi": "Giải thích ngắn vì sao phiên bản này tốt hơn"
+    },
+    {
+      "part": "Part 2",
+      "contextPrompt": "Câu hỏi của giáo viên trong Part 2",
+      "userOriginalAnswer": "Câu người học thực tế đã trả lời",
+      "improvedModelAnswer": "Phiên bản mở rộng tự nhiên hơn vẫn giữ đúng quan điểm người học",
+      "whyBetterVi": "Giải thích ngắn vì sao phiên bản này đạt điểm cao hơn"
+    }
+  ]
+}`
+        };
+    }
+
     if (task === "speaking-eval") {
         const topic = String(payload.topic || "Free Conversation").trim().slice(0, 220);
         const level = String(payload.level || "B1").trim().toUpperCase();
@@ -2000,6 +2259,76 @@ async function extractFromPublicUrl(targetUrl) {
     }
 }
 
+function normalizeRolePlayEvalResult(raw, payload = {}) {
+    const r = (raw && typeof raw === "object") ? raw : {};
+    const clamp10 = (v, fb = 6.5) => {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return fb;
+        const scaled = n > 10 ? n / 10 : n;
+        return Math.round(Math.min(10, Math.max(0, scaled)) * 10) / 10;
+    };
+    const p1 = (r.part1Evaluation && typeof r.part1Evaluation === "object") ? r.part1Evaluation : {};
+    const p2 = (r.part2Evaluation && typeof r.part2Evaluation === "object") ? r.part2Evaluation : {};
+    const part1Score = clamp10(r.part1Score ?? p1.score10, 6.5);
+    const part2Score = clamp10(r.part2Score ?? p2.score10, 6.5);
+    const overallScore = clamp10(r.overallScore ?? ((part1Score + part2Score) / 2), Math.round(((part1Score + part2Score) / 2) * 10) / 10);
+    const vocab = (r.vocabularyAnalysis && typeof r.vocabularyAnalysis === "object") ? r.vocabularyAnalysis : {};
+    const fp = (r.fluencyAndPronunciation && typeof r.fluencyAndPronunciation === "object") ? r.fluencyAndPronunciation : {};
+    const plan = (r.improvementPlan && typeof r.improvementPlan === "object") ? r.improvementPlan : {};
+
+    return {
+        overallScore,
+        part1Score,
+        part2Score,
+        estimatedCefr: String(r.estimatedCefr || "B1").trim(),
+        overallCommentVi: String(r.overallCommentVi || "Bạn đã hoàn thành đủ cả Part 1 Role Play và Part 2 Teacher Interview."),
+        part1Evaluation: {
+            score10: part1Score,
+            askingQuestionsVi: String(p1.askingQuestionsVi || "Đã đặt câu hỏi theo gợi ý của phiếu PEN301."),
+            answeringQuestionsVi: String(p1.answeringQuestionsVi || "Đã cung cấp thông tin dựa trên Poster được giao."),
+            maintainingConversationVi: String(p1.maintainingConversationVi || "Duy trì trao đổi qua lại theo đúng chủ đề."),
+            partnerInteractionVi: String(p1.partnerInteractionVi || "Có tương tác tự nhiên với bạn học AI."),
+            ideaDevelopmentVi: String(p1.ideaDevelopmentVi || "Có thể thêm câu phản ứng tự nhiên để mở rộng hội thoại."),
+            vocabAndGrammarVi: String(p1.vocabAndGrammarVi || "Sử dụng từ vựng và cấu trúc cơ bản phù hợp tình huống."),
+            fluencyVi: String(p1.fluencyVi || "Nhịp nói tương đối ổn định."),
+            summaryVi: String(p1.summaryVi || "")
+        },
+        part2Evaluation: {
+            score10: part2Score,
+            openEndedAnswersVi: String(p2.openEndedAnswersVi || "Đã trả lời trực tiếp câu hỏi thảo luận mở của giáo viên."),
+            explainingOpinionsVi: String(p2.explainingOpinionsVi || "Cần giải thích rõ lý do cho quan điểm cá nhân."),
+            givingExamplesVi: String(p2.givingExamplesVi || "Nên bổ sung thêm ví dụ thực tế để câu trả lời thuyết phục hơn."),
+            answerDevelopmentVi: String(p2.answerDevelopmentVi || "Có thể mở rộng mỗi câu trả lời lên 3–4 câu trọn vẹn."),
+            handlingFollowUpsVi: String(p2.handlingFollowUpsVi || "Phản xạ khá tốt trước các câu hỏi nối tiếp."),
+            vocabAndGrammarVi: String(p2.vocabAndGrammarVi || "Từ vựng phù hợp chủ đề; chú ý thì động từ và giới từ."),
+            summaryVi: String(p2.summaryVi || "")
+        },
+        grammarAnalysis: Array.isArray(r.grammarAnalysis) ? r.grammarAnalysis.slice(0, 15) : [],
+        vocabularyAnalysis: {
+            goodVocabUsed: Array.isArray(vocab.goodVocabUsed) ? vocab.goodVocabUsed.slice(0, 12) : [],
+            inaccurateVocab: Array.isArray(vocab.inaccurateVocab) ? vocab.inaccurateVocab.slice(0, 10) : [],
+            limitedAreasVi: String(vocab.limitedAreasVi || "Cần mở rộng thêm từ đồng nghĩa và cụm diễn đạt tự nhiên theo chủ đề."),
+            naturalPhrasesToUse: Array.isArray(vocab.naturalPhrasesToUse) ? vocab.naturalPhrasesToUse.slice(0, 8) : [],
+            collocationsToLearn: Array.isArray(vocab.collocationsToLearn) ? vocab.collocationsToLearn.slice(0, 8) : []
+        },
+        fluencyAndPronunciation: {
+            speakingPaceVi: String(fp.speakingPaceVi || `Tốc độ ước tính ~${payload?.metrics?.wpm || 95} từ/phút.`),
+            coherenceAndFlowVi: String(fp.coherenceAndFlowVi || "Mạch nói rõ ý; nên dùng thêm từ nối tự nhiên."),
+            hesitationsVi: String(fp.hesitationsVi || "Chú ý giảm câu ngắn rời rạc và ngập ngừng giữa các mệnh đề."),
+            pronunciationHonestyNoteVi: String(fp.pronunciationHonestyNoteVi || "Lưu ý minh bạch: Hệ thống đánh giá dựa trên văn bản Speech-to-Text và độ rõ nhận diện, không phân tích trực tiếp sóng âm thanh IPA nên không tự suy đoán lỗi phát âm âm vị."),
+            deliveryTipsVi: String(fp.deliveryTipsVi || "Luyện đọc lại các câu mẫu ở tốc độ 0.75x rồi 1.0x để tăng độ tự nhiên và ngữ điệu câu hỏi.")
+        },
+        strengthsVi: Array.isArray(r.strengthsVi) && r.strengthsVi.length ? r.strengthsVi.slice(0, 8) : ["Hoàn thành đầy đủ 2 phần thi Role Play và Teacher Interview."],
+        weaknessesVi: Array.isArray(r.weaknessesVi) && r.weaknessesVi.length ? r.weaknessesVi.slice(0, 8) : ["Cần mở rộng thêm lý do và ví dụ trong Part 2."],
+        improvementPlan: {
+            fiveWordsOrPhrases: Array.isArray(plan.fiveWordsOrPhrases) ? plan.fiveWordsOrPhrases.slice(0, 5) : [],
+            threeStructures: Array.isArray(plan.threeStructures) ? plan.threeStructures.slice(0, 3) : [],
+            threePriorityMistakes: Array.isArray(plan.threePriorityMistakes) ? plan.threePriorityMistakes.slice(0, 3) : []
+        },
+        modelAnswers: Array.isArray(r.modelAnswers) ? r.modelAnswers.slice(0, 8) : []
+    };
+}
+
 async function handleAIRequest({ method, task, body, clientIp, authHeader = "" }) {
     if (method === "GET" && task === "status") {
         return { statusCode: 200, json: { ok: true, ...detectProvider() } };
@@ -2141,8 +2470,8 @@ Return STRICT JSON:
 
     try {
         const { system, prompt } = buildTaskPrompt(task, body || {});
-        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise";
-        const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval";
+        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise" || task === "roleplay-eval";
+        const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval";
         const out = await callLLMJson(system, prompt, {
             heavy: isExtendedTask || isEvalTask,
             maxOutputTokens: isExtendedTask
@@ -2151,7 +2480,9 @@ Return STRICT JSON:
         });
         const finalResult = task === "writing-eval"
             ? normalizeWritingResult(out.result, body || {})
-            : (task === "translation-eval" ? normalizeTranslationResult(out.result, body || {}) : out.result);
+            : (task === "translation-eval"
+                ? normalizeTranslationResult(out.result, body || {})
+                : (task === "roleplay-eval" ? normalizeRolePlayEvalResult(out.result, body || {}) : out.result));
         return {
             statusCode: 200,
             json: {
