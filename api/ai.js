@@ -923,6 +923,110 @@ Return STRICT JSON:
         };
     }
 
+    if (task === "roleplay-generate-card") {
+        const cefrLevel = String(payload.cefrLevel || "B1").trim().toUpperCase().slice(0, 6);
+        const difficulty = String(payload.difficulty || "medium").trim().toLowerCase();
+        const scenarioType = String(payload.scenarioType || "pen301_poster").trim();
+        const topicMode = String(payload.topicMode || "free").trim();
+        const topic = String(payload.topic || "").trim().slice(0, 220);
+
+        const scenarioGuide = {
+            pen301_poster: "Two complementary real-world community/city posters (e.g., café vs workshop, club vs trip, exhibition vs studio, rental vs school) strictly matching the official PEN301 Speaking Role Play Card format.",
+            campus_study: "Two complementary university/campus activities, clubs, academic workshops, or student support programs.",
+            travel_hospitality: "Two complementary travel, accommodation, tour, transport, or cultural festival options.",
+            career_workplace: "Two complementary internships, career fairs, skill bootcamps, part-time jobs, or networking events.",
+            tech_lifestyle: "Two complementary technology expos, repair/gadget services, wellness programs, or green volunteer initiatives."
+        }[scenarioType] || "Two complementary real-world posters strictly matching the official PEN301 Speaking Role Play Card format.";
+
+        const levelGuide = {
+            A1: "Very simple, concrete everyday vocabulary, short clear details, simple Wh-question prompts.",
+            A2: "Familiar everyday topics and clear straightforward details & prompts.",
+            B1: "Standard intermediate vocabulary, realistic prices/schedules/policies, and engaging opinion-based Part 2 questions.",
+            B2: "Richer specific terminology, realistic nuances/conditions in posters, and analytical Part 2 discussion questions.",
+            C1: "Sophisticated professional/academic scenarios, nuanced conditions/benefits, and probing evaluative Part 2 questions.",
+            C2: "High-level realistic scenarios with nuanced trade-offs and intellectually rich open-ended Part 2 discussion questions."
+        }[cefrLevel] || "Standard B1 PEN301 vocabulary and clear practical details.";
+
+        const diffGuide = {
+            easy: "Keep facts very clear and easy to convert into simple questions/answers.",
+            medium: "Balanced realistic details with numbers, dates, locations, and conditions.",
+            hard: "Include richer specific terms, multi-part schedules/offers, and deeper Part 2 questions.",
+            challenging: "Include nuanced conditions, comparative trade-offs, and challenging evaluative Part 2 questions."
+        }[difficulty] || "Balanced realistic details.";
+
+        const topicDirective = topicMode === "custom" && topic
+            ? `MANDATORY USER TOPIC: You MUST build the entire PEN301 Role Play Card directly around "${topic}".`
+            : (topicMode === "pen301"
+                ? `Expand creatively on PEN301 everyday themes (food, lifestyle, movies, friendships, travel, driving, volunteering, arts, technology, life experiences)${topic ? ` with special focus on "${topic}"` : ""}, creating a BRAND-NEW original pair of posters (do NOT copy existing cards verbatim).`
+                : `Invent a fresh, engaging, practical real-world speaking exam topic${topic ? ` incorporating "${topic}"` : ""} ideal for university students.`);
+
+        return {
+            system: `You are an expert PEN301 English Speaking Examination Author.
+Create ONE complete, authentic, ready-to-use PEN301 Speaking Role Play Card calibrated strictly to CEFR ${cefrLevel} (Difficulty: ${difficulty}).
+
+CRITICAL STRUCTURE RULES:
+1. ${topicDirective}
+2. Scenario style: ${scenarioGuide}
+3. CEFR ${cefrLevel} calibration: ${levelGuide}
+4. Difficulty (${difficulty}): ${diffGuide}
+5. INFORMATION-GAP ALIGNMENT (MANDATORY):
+   - Student A holds Poster A (5 clear bullet details: label + concrete value) AND 5 PEN301 slash-style Question Prompts (e.g., "when / workshop?", "how much / fee?") that ask DIRECTLY about the 5 details of Poster B!
+   - Student B holds Poster B (5 clear bullet details: label + concrete value) AND 5 PEN301 slash-style Question Prompts that ask DIRECTLY about the 5 details of Poster A!
+   - Every single prompt in studentA.questionPrompts MUST be answerable from studentB.posterDetails, and every prompt in studentB.questionPrompts MUST be answerable from studentA.posterDetails!
+6. Part 2 Discussion MUST include 2–3 open-ended, thought-provoking questions comparing Poster A and Poster B and exploring the broader theme at CEFR ${cefrLevel}.
+7. Return STRICT RFC-8259 JSON only.`,
+            prompt: `Generate 1 complete PEN301 Speaking Role Play Exam Card for CEFR ${cefrLevel} (${difficulty}).
+Return STRICT JSON matching this exact schema:
+{
+  "shortTitle": "Short English Theme Title (2-4 words)",
+  "cardTitle": "AI Card: Short English Theme Title",
+  "title": "Poster A Name & Poster B Name",
+  "icon": "🎭",
+  "shortDescVi": "Mô tả ngắn bằng tiếng Việt (1-2 câu) giới thiệu 2 tình huống Poster A/B và chủ đề thảo luận Part 2.",
+  "studentA": {
+    "posterTitle": "POSTER A NAME IN CAPS",
+    "posterTagline": "Short catchy tagline!",
+    "posterDetails": [
+      { "label": "Location", "value": "Concrete realistic detail" },
+      { "label": "Date & Time", "value": "Concrete realistic detail" },
+      { "label": "Activities / Menu / Services", "value": "Concrete realistic detail" },
+      { "label": "Price / Fee", "value": "Concrete realistic detail" },
+      { "label": "Note / Booking / Contact", "value": "Concrete realistic detail" }
+    ],
+    "questionPrompts": [
+      "where / ...?",
+      "when / ...?",
+      "what / ...?",
+      "how much / ...?",
+      "how / ...?"
+    ]
+  },
+  "studentB": {
+    "posterTitle": "POSTER B NAME IN CAPS",
+    "posterTagline": "Short catchy tagline!",
+    "posterDetails": [
+      { "label": "Location", "value": "Concrete realistic detail" },
+      { "label": "Date & Time", "value": "Concrete realistic detail" },
+      { "label": "Highlights / Included", "value": "Concrete realistic detail" },
+      { "label": "Fee / Ticket Price", "value": "Concrete realistic detail" },
+      { "label": "Registration / Reminder", "value": "Concrete realistic detail" }
+    ],
+    "questionPrompts": [
+      "where / ...?",
+      "when / ...?",
+      "what / ...?",
+      "how much / ...?",
+      "how / ...?"
+    ]
+  },
+  "part2Questions": [
+    "Open-ended personal discussion question 1 related to the theme at CEFR ${cefrLevel}",
+    "Open-ended comparison question 2 asking whether they prefer Poster A or Poster B and why"
+  ]
+}`
+        };
+    }
+
     if (task === "roleplay-qa-builder") {
         const unitTitle = String(payload.unitTitle || "PEN301 Role Play").trim().slice(0, 160);
         const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
@@ -2469,6 +2573,83 @@ function normalizeRolePlayEvalResult(raw, payload = {}) {
     };
 }
 
+function normalizeGeneratedRolePlayCard(raw, payload = {}) {
+    const r = (raw && typeof raw === "object") ? raw : {};
+    const cleanStr = (v, fb = "") => (typeof v === "string" && v.trim()) ? v.trim() : fb;
+    const cefrLevel = cleanStr(payload.cefrLevel, "B1").toUpperCase();
+    const difficulty = cleanStr(payload.difficulty, "medium").toLowerCase();
+    const rawA = (r.studentA && typeof r.studentA === "object") ? r.studentA : {};
+    const rawB = (r.studentB && typeof r.studentB === "object") ? r.studentB : {};
+
+    const cleanDetails = (arr) => Array.isArray(arr)
+        ? arr.filter(d => d && typeof d === "object" && cleanStr(d.label) && cleanStr(d.value))
+            .slice(0, 6)
+            .map(d => ({ label: cleanStr(d.label), value: cleanStr(d.value) }))
+        : [];
+    const cleanPrompts = (arr) => Array.isArray(arr)
+        ? arr.map(p => String(p || "").replace(/^[•\-*\d.)\s]+/, "").trim()).filter(Boolean).slice(0, 6)
+        : [];
+
+    const posterATitle = cleanStr(rawA.posterTitle);
+    const posterBTitle = cleanStr(rawB.posterTitle);
+    const detailsA = cleanDetails(rawA.posterDetails);
+    const detailsB = cleanDetails(rawB.posterDetails);
+    const promptsA = cleanPrompts(rawA.questionPrompts);
+    const promptsB = cleanPrompts(rawB.questionPrompts);
+    const part2Questions = Array.isArray(r.part2Questions)
+        ? r.part2Questions.map(q => String(q || "").trim()).filter(Boolean).slice(0, 4)
+        : [];
+
+    if (!posterATitle || !posterBTitle || detailsA.length < 3 || detailsB.length < 3 || promptsA.length < 3 || promptsB.length < 3) {
+        const err = new Error("AI trả về cấu trúc đề Role Play chưa đầy đủ 2 Poster & câu hỏi gợi ý. Vui lòng thử tạo lại.");
+        err.statusCode = 502;
+        throw err;
+    }
+
+    const shortTitle = cleanStr(r.shortTitle, cleanStr(payload.topic, "Custom Role Play")).slice(0, 80);
+    const cardTitle = cleanStr(r.cardTitle, `AI Card: ${shortTitle}`);
+
+    return {
+        id: "rp-ai-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        isAiGenerated: true,
+        unitNumber: 0,
+        unitTitle: `AI ROLE PLAY – ${shortTitle.toUpperCase()}`,
+        shortTitle,
+        cardTitle,
+        title: cleanStr(r.title, `${posterATitle} & ${posterBTitle}`),
+        icon: cleanStr(r.icon, "✨"),
+        cefrLevel,
+        difficulty,
+        scenarioType: cleanStr(payload.scenarioType, "pen301_poster"),
+        shortDescVi: cleanStr(r.shortDescVi, `Đề thi Role Play do AI tạo theo chuẩn PEN301 (CEFR ${cefrLevel}): ${posterATitle} & ${posterBTitle}.`),
+        timingNote: "Part 1. Role play. (2 mins. to prepare; 3–4 mins. to speak)",
+        prepSeconds: 120,
+        studentA: {
+            posterHeader: "Student A (Poster Information)",
+            posterTitle: posterATitle,
+            posterTagline: cleanStr(rawA.posterTagline, ""),
+            posterDetails: detailsA,
+            promptsHeader: "Student A (Question Prompts)",
+            promptsTargetTitle: posterBTitle,
+            questionPrompts: promptsA
+        },
+        studentB: {
+            posterHeader: "Student B (Poster Information)",
+            posterTitle: posterBTitle,
+            posterTagline: cleanStr(rawB.posterTagline, ""),
+            posterDetails: detailsB,
+            promptsHeader: "Student B (Question Prompts)",
+            promptsTargetTitle: posterATitle,
+            questionPrompts: promptsB
+        },
+        part2Questions: part2Questions.length ? part2Questions : [
+            `Which option would you prefer: ${posterATitle} or ${posterBTitle}? Why?`,
+            `Why is ${shortTitle.toLowerCase()} important in daily life today?`
+        ],
+        createdAt: new Date().toISOString()
+    };
+}
+
 function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
     const r = (raw && typeof raw === "object") ? raw : {};
     const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -2695,7 +2876,7 @@ Return STRICT JSON:
 
     try {
         const { system, prompt } = buildTaskPrompt(task, body || {});
-        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise" || task === "roleplay-eval" || task === "roleplay-qa-builder";
+        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise" || task === "roleplay-eval" || task === "roleplay-qa-builder" || task === "roleplay-generate-card";
         const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval" || task === "roleplay-qa-builder";
         const out = await callLLMJson(system, prompt, {
             heavy: isExtendedTask || isEvalTask,
@@ -2709,7 +2890,9 @@ Return STRICT JSON:
                 ? normalizeTranslationResult(out.result, body || {})
                 : (task === "roleplay-eval"
                     ? normalizeRolePlayEvalResult(out.result, body || {})
-                    : (task === "roleplay-qa-builder" ? normalizeRolePlayQaBuilderResult(out.result, body || {}) : out.result)));
+                    : (task === "roleplay-qa-builder"
+                        ? normalizeRolePlayQaBuilderResult(out.result, body || {})
+                        : (task === "roleplay-generate-card" ? normalizeGeneratedRolePlayCard(out.result, body || {}) : out.result))));
         return {
             statusCode: 200,
             json: {

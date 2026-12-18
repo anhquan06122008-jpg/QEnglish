@@ -1098,6 +1098,18 @@ const CloudClient = {
                     .sort((x, y) => new Date(y.savedAt || 0) - new Date(x.savedAt || 0))
                     .slice(0, 300);
             }
+            if (a.customRolePlayCards || b.customRolePlayCards || a.deletedCustomRolePlayCardIds || b.deletedCustomRolePlayCardIds) {
+                const delCards = Array.from(new Set([
+                    ...(Array.isArray(b.deletedCustomRolePlayCardIds) ? b.deletedCustomRolePlayCardIds : []),
+                    ...(Array.isArray(a.deletedCustomRolePlayCardIds) ? a.deletedCustomRolePlayCardIds : [])
+                ].map(String))).slice(-300);
+                const delCardSet = new Set(delCards);
+                out.deletedCustomRolePlayCardIds = delCards;
+                out.customRolePlayCards = mergeByKey(a.customRolePlayCards, b.customRolePlayCards, c => String(c.id || c.createdAt || JSON.stringify(c)))
+                    .filter(c => !delCardSet.has(String(c.id || "")))
+                    .sort((x, y) => new Date(y.createdAt || 0) - new Date(x.createdAt || 0))
+                    .slice(0, 100);
+            }
             extraKeys.forEach(k => {
                 if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
             });

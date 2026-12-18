@@ -113,7 +113,58 @@ function getRolePlayTopicById(topicId) {
         const found = (u.topics || []).find(t => t.id === topicId);
         if (found) return { unit: u, topic: found };
     }
+    const aiCard = getCustomRolePlayCards().find(c => c && c.id === topicId);
+    if (aiCard) {
+        return {
+            unit: {
+                unitNumber: 0,
+                id: aiCard.id,
+                unitTitle: aiCard.unitTitle || `AI ROLE PLAY – ${String(aiCard.shortTitle || "CUSTOM").toUpperCase()}`,
+                shortTitle: aiCard.shortTitle || aiCard.cardTitle,
+                cefrLevel: aiCard.cefrLevel || "B1",
+                isAiGenerated: true
+            },
+            topic: aiCard
+        };
+    }
     return { unit: null, topic: null };
+}
+
+function getCustomRolePlayCards() {
+    const sp = typeof getSpeakingState === "function" ? getSpeakingState() : {};
+    const delSet = new Set((Array.isArray(sp.deletedCustomRolePlayCardIds) ? sp.deletedCustomRolePlayCardIds : []).map(String));
+    const list = Array.isArray(sp.customRolePlayCards) ? sp.customRolePlayCards : [];
+    return list
+        .filter(c => c && c.id && !delSet.has(String(c.id)))
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+}
+
+function saveCustomRolePlayCard(card) {
+    if (!card || !card.id) return;
+    const sp = typeof getSpeakingState === "function" ? getSpeakingState() : { history: [] };
+    if (!Array.isArray(sp.customRolePlayCards)) sp.customRolePlayCards = [];
+    if (!Array.isArray(sp.deletedCustomRolePlayCardIds)) sp.deletedCustomRolePlayCardIds = [];
+    sp.deletedCustomRolePlayCardIds = sp.deletedCustomRolePlayCardIds.filter(id => String(id) !== String(card.id));
+    sp.customRolePlayCards = [
+        card,
+        ...sp.customRolePlayCards.filter(c => c && String(c.id) !== String(card.id))
+    ].slice(0, 100);
+    if (typeof saveSpeakingState === "function") saveSpeakingState(sp);
+}
+
+function deleteCustomRolePlayCard(cardId) {
+    if (!cardId) return;
+    if (!confirm("Bạn có chắc muốn xóa đề Role Play AI này khỏi thư viện (đồng bộ đa thiết bị)?")) return;
+    const sp = typeof getSpeakingState === "function" ? getSpeakingState() : { history: [] };
+    if (!Array.isArray(sp.customRolePlayCards)) sp.customRolePlayCards = [];
+    if (!Array.isArray(sp.deletedCustomRolePlayCardIds)) sp.deletedCustomRolePlayCardIds = [];
+    sp.customRolePlayCards = sp.customRolePlayCards.filter(c => c && String(c.id) !== String(cardId));
+    if (!sp.deletedCustomRolePlayCardIds.includes(String(cardId))) {
+        sp.deletedCustomRolePlayCardIds.push(String(cardId));
+    }
+    if (typeof saveSpeakingState === "function") saveSpeakingState(sp);
+    showToast("🗑️ Đã xóa đề Role Play AI khỏi thư viện.", "warning");
+    renderRolePlayScreen();
 }
 
 function getRolePlayHistory() {
@@ -420,7 +471,8 @@ function renderRolePlayScreen() {
 function _renderUnitsScreen() {
     const units = getRolePlayUnits();
     const history = getRolePlayHistory();
-    const practicedUnits = new Set(history.map(h => Number(h.unitNumber)));
+    const aiCards = getCustomRolePlayCards();
+    const practicedUnits = new Set(history.filter(h => Number(h.unitNumber) >= 1).map(h => Number(h.unitNumber)));
     const avgScore = history.length
         ? (history.reduce((s, h) => s + (Number(h.overallScore) || 0), 0) / history.length).toFixed(1)
         : "—";
@@ -444,11 +496,15 @@ function _renderUnitsScreen() {
                         </div>
                         <h2 class="text-2xl sm:text-3xl font-black text-white">ROLE PLAY EXAMINATION</h2>
                         <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
-                            Chọn Unit muốn luyện tập từ giáo trình <strong>PEN301 (10 Units chính thức)</strong>. Mỗi lượt thi phân vai ngẫu nhiên <strong>Student A / Student B</strong>, có 2 phút chuẩn bị, Part 1 hội thoại cùng bạn học AI, Part 2 phỏng vấn với Giám khảo AI và chấm điểm chi tiết /10.
+                            Chọn 1 trong <strong>10 Units PEN301 chính thức</strong> hoặc <strong>✨ Tạo Đề Role Play Mới Bằng AI (A1–C2)</strong> bên dưới. Mỗi lượt thi phân vai ngẫu nhiên <strong>Student A / Student B</strong>, chuẩn bị 2 phút, Part 1 hội thoại cùng bạn học AI, Part 2 Giám khảo AI và chấm điểm chi tiết /10 + Smart Q&amp;A Builder.
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <button type="button" onclick="openRolePlayHistory()" class="px-4 py-2.5 rounded-2xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold transition flex items-center gap-2">
+                        <button type="button" onclick="scrollToRolePlayAiGenerator()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow-lg transition flex items-center gap-2 cursor-pointer">
+                            <span>✨</span>
+                            <span>Tạo đề mới bằng AI (${aiCards.length})</span>
+                        </button>
+                        <button type="button" onclick="openRolePlayHistory()" class="px-4 py-2.5 rounded-2xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold transition flex items-center gap-2 cursor-pointer">
                             <span>📚</span>
                             <span>MY ROLE PLAY HISTORY (${history.length})</span>
                         </button>
@@ -456,10 +512,14 @@ function _renderUnitsScreen() {
                 </div>
 
                 <!-- Quick Stats Strip -->
-                <div class="grid grid-cols-3 gap-3 pt-2 border-t border-white/10 text-center">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10 text-center">
                     <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10">
-                        <p class="text-[11px] text-slate-400 font-bold">Units đã luyện</p>
+                        <p class="text-[11px] text-slate-400 font-bold">Units PEN301 đã luyện</p>
                         <p class="text-lg sm:text-xl font-black text-amber-300 mt-0.5">${practicedUnits.size}/${units.length}</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10">
+                        <p class="text-[11px] text-slate-400 font-bold">Đề AI đã tạo</p>
+                        <p class="text-lg sm:text-xl font-black text-emerald-300 mt-0.5">${aiCards.length}</p>
                     </div>
                     <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10">
                         <p class="text-[11px] text-slate-400 font-bold">Tổng lượt thi</p>
@@ -467,7 +527,7 @@ function _renderUnitsScreen() {
                     </div>
                     <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10">
                         <p class="text-[11px] text-slate-400 font-bold">Điểm TB (/10)</p>
-                        <p class="text-lg sm:text-xl font-black text-emerald-300 mt-0.5">${avgScore}</p>
+                        <p class="text-lg sm:text-xl font-black text-violet-300 mt-0.5">${avgScore}</p>
                     </div>
                 </div>
             </div>
@@ -521,6 +581,11 @@ function _renderUnitsScreen() {
                         </button>
                     `;
                 }).join("")}
+            </div>
+
+            <!-- AI – GENERATE NEW ROLE PLAY EXAM CARD PANEL (Matching QEnglish Skills AI Generator) -->
+            <div id="rp-ai-gen-panel">
+                ${_renderRolePlayAiGeneratorPanel()}
             </div>
         </div>
     `;
@@ -872,10 +937,11 @@ function _renderPrepScreen() {
             ${_renderRolePlayStepper()}
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onclick="selectRolePlayUnit(${unit.unitNumber})" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 transition">
-                    ← Quay lại ${escHtml(unit.unitTitle)}
-                </button>
-                <button type="button" onclick="toggleFullOriginalCardPreview()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-amber-300 transition">
+                ${topic.isAiGenerated
+                    ? `<button type="button" onclick="backToRolePlayUnits()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 transition cursor-pointer">← Quay lại Danh sách Unit &amp; Đề AI</button>`
+                    : `<button type="button" onclick="selectRolePlayUnit(${unit.unitNumber})" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 transition cursor-pointer">← Quay lại ${escHtml(unit.unitTitle)}</button>`
+                }
+                <button type="button" onclick="toggleFullOriginalCardPreview()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-amber-300 transition cursor-pointer">
                     ${rpState.showFullOriginalCard ? "🙈 Ẩn phiếu đề gốc A & B" : "📄 Xem toàn bộ phiếu đề gốc PEN301 (A & B)"}
                 </button>
             </div>
@@ -1237,7 +1303,7 @@ async function _triggerPart1AiOpeningAsStudentA() {
             aiPromptsTargetTitle: aiCard.promptsTargetTitle,
             history: [],
             isOpening: true,
-            level: "B1"
+            level: (topic.cefrLevel && ["A1", "A2", "B1", "B2", "C1", "C2"].includes(String(topic.cefrLevel).toUpperCase())) ? String(topic.cefrLevel).toUpperCase() : "B1"
         });
         if (res.ok && res.data && res.data.reply) {
             reply = String(res.data.reply).trim();
@@ -2145,7 +2211,7 @@ async function _sendRolePlayUserTurn(partNum, text, confidence, durationSec, isR
                     text: t.text
                 })),
                 isOpening: false,
-                level: "B1"
+                level: (topic.cefrLevel && ["A1", "A2", "B1", "B2", "C1", "C2"].includes(String(topic.cefrLevel).toUpperCase())) ? String(topic.cefrLevel).toUpperCase() : "B1"
             });
             if (res.ok && res.data && res.data.reply) {
                 rpState.pendingRetryTurn = null;
@@ -2850,7 +2916,9 @@ function _renderHistoryScreen() {
     const allHistory = getRolePlayHistory();
     const filtered = rpState.historyUnitFilter === "all"
         ? allHistory
-        : allHistory.filter(h => String(h.unitNumber) === String(rpState.historyUnitFilter));
+        : (rpState.historyUnitFilter === "ai"
+            ? allHistory.filter(h => Number(h.unitNumber) === 0 || String(h.topicId || "").startsWith("rp-ai-"))
+            : allHistory.filter(h => String(h.unitNumber) === String(rpState.historyUnitFilter)));
     const units = getRolePlayUnits();
 
     const avgScore = filtered.length
@@ -2878,7 +2946,8 @@ function _renderHistoryScreen() {
                 </button>
                 <div class="flex items-center gap-2">
                     <select onchange="setRolePlayHistoryFilter(this.value)" class="bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-cyan-300">
-                        <option value="all" ${rpState.historyUnitFilter === "all" ? "selected" : ""}>Tất cả 10 Units (${allHistory.length})</option>
+                        <option value="all" ${rpState.historyUnitFilter === "all" ? "selected" : ""}>Tất cả Units &amp; Đề AI (${allHistory.length})</option>
+                        <option value="ai" ${rpState.historyUnitFilter === "ai" ? "selected" : ""}>🤖 Đề Role Play do AI tạo</option>
                         ${units.map(u => `<option value="${u.unitNumber}" ${String(rpState.historyUnitFilter) === String(u.unitNumber) ? "selected" : ""}>Unit ${u.unitNumber}: ${escHtml(u.shortTitle)}</option>`).join("")}
                     </select>
                     ${allHistory.length > 0 ? `
@@ -2924,7 +2993,7 @@ function _renderHistoryScreen() {
                                     <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
                                         <span class="text-[10px] font-black text-emerald-300">${Number(att.overallScore || 0).toFixed(1)}</span>
                                         <div class="w-full max-w-[38px] rounded-t-lg bg-gradient-to-t from-indigo-600 to-cyan-400 transition-all" style="height:${pct}%"></div>
-                                        <span class="text-[9px] text-slate-400 font-bold">U${att.unitNumber}</span>
+                                        <span class="text-[9px] text-slate-400 font-bold">${Number(att.unitNumber) > 0 ? `U${att.unitNumber}` : "AI"}</span>
                                     </div>
                                 `;
                             }).join("")}
@@ -2940,7 +3009,7 @@ function _renderHistoryScreen() {
                         <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-white/10 hover:border-indigo-400/40 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div class="space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-black">UNIT ${att.unitNumber}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full ${Number(att.unitNumber) > 0 ? "bg-amber-500/20 text-amber-200" : "bg-emerald-500/20 text-emerald-200"} font-black">${Number(att.unitNumber) > 0 ? `UNIT ${att.unitNumber}` : "🤖 AI CARD"}</span>
                                     <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 font-extrabold">🎓 Student ${escHtml(att.userRole)}</span>
                                     <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-bold">CEFR ${escHtml(att.cefrEstimate || "B1")}</span>
                                     <span class="text-slate-400">${new Date(att.completedAt).toLocaleString("vi-VN")}</span>
@@ -3547,4 +3616,239 @@ function _renderSmartQaBuilderSection(record) {
             ` : ""}
         </div>
     `;
+}
+
+
+/* ==================== AI – GENERATE NEW ROLE PLAY EXAM CARD (MATCHING QENGLISH SKILLS) ==================== */
+const RP_AI_GEN_SCENARIOS = [
+    { id: "pen301_poster", label: "🎭 Chuẩn PEN301 (2 Poster Sự kiện / Dịch vụ)" },
+    { id: "campus_study", label: "🎓 Đời sống sinh viên & Học tập (Campus & Study)" },
+    { id: "travel_hospitality", label: "✈️ Du lịch, Khách sạn & Lễ hội (Travel & Culture)" },
+    { id: "career_workplace", label: "💼 Công việc, Thực tập & Sự nghiệp (Career)" },
+    { id: "tech_lifestyle", label: "💻 Công nghệ, Sức khỏe & Xã hội (Tech & Lifestyle)" }
+];
+
+let rpAiGenForm = {
+    cefrLevel: "",
+    cefrConfirmed: false,
+    difficulty: "medium",
+    scenarioType: "pen301_poster",
+    topicMode: "free",
+    topicInput: "",
+    busy: false
+};
+
+function scrollToRolePlayAiGenerator() {
+    const el = document.getElementById("rp-ai-gen-panel");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function selectRolePlayAiGenCefr(code) {
+    rpAiGenForm.cefrLevel = String(code || "").toUpperCase();
+    rpAiGenForm.cefrConfirmed = Boolean(rpAiGenForm.cefrLevel);
+    _refreshRolePlayAiGenPanel();
+}
+
+function _refreshRolePlayAiGenPanel() {
+    const box = document.getElementById("rp-ai-gen-panel");
+    if (box) {
+        box.innerHTML = _renderRolePlayAiGeneratorPanel();
+    }
+}
+
+function _renderRolePlayAiGeneratorPanel() {
+    const f = rpAiGenForm;
+    const savedCards = getCustomRolePlayCards();
+    const history = getRolePlayHistory();
+    const cefrItems = typeof LEARNING_HUB_CEFR_LEVELS !== "undefined" && Array.isArray(LEARNING_HUB_CEFR_LEVELS)
+        ? LEARNING_HUB_CEFR_LEVELS
+        : [
+            { code: "A1", label: "A1 – Beginner", desc: "Cơ bản, câu ngắn, phản xạ nhanh" },
+            { code: "A2", label: "A2 – Elementary", desc: "Giao tiếp quen thuộc hằng ngày" },
+            { code: "B1", label: "B1 – Intermediate", desc: "Chuẩn PEN301, hỏi đáp & nêu quan điểm" },
+            { code: "B2", label: "B2 – Upper-Int", desc: "Tình huống đa chiều, từ vựng phong phú" },
+            { code: "C1", label: "C1 – Advanced", desc: "Chuyên sâu, phân tích & đánh giá" },
+            { code: "C2", label: "C2 – Proficiency", desc: "Tự nhiên, sắc thái & lập luận sâu" }
+        ];
+
+    return `
+        <div class="glass-panel p-5 sm:p-6 rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-emerald-950/20 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">AI – Generate Role Play Exam • Chuẩn hóa CEFR A1–C2</span>
+                    <h4 class="text-base sm:text-lg font-black text-white mt-0.5">✨ Tạo Đề Thi Role Play Mới Bằng AI</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">Ngoài 10 Units PEN301 có sẵn, bạn có thể để AI tạo đề Role Play hoàn chỉnh (2 Poster Student A/B, 10 gợi ý câu hỏi &amp; câu thảo luận Part 2), lưu vĩnh viễn vào thư viện &amp; đồng bộ Cloud.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold border ${f.cefrConfirmed ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35" : "bg-amber-500/15 text-amber-300 border-amber-500/35"}">
+                    ${f.cefrConfirmed ? `✅ Đã chọn: CEFR ${escHtml(f.cefrLevel)}` : "⚠️ Bắt buộc chọn CEFR A1–C2"}
+                </span>
+            </div>
+
+            <!-- STEP 1: MANDATORY CEFR LEVEL SELECTION (Matching LearningHub Skills) -->
+            <div class="space-y-2">
+                <p class="text-xs font-extrabold text-cyan-300 uppercase tracking-wide">Bước 1: SELECT YOUR ENGLISH LEVEL (Bắt buộc chọn trước khi tạo) *</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                    ${cefrItems.map(lv => {
+                        const active = f.cefrLevel === lv.code;
+                        return `
+                            <button
+                                type="button"
+                                data-rp-aigen-cefr="${lv.code}"
+                                onclick="selectRolePlayAiGenCefr('${lv.code}')"
+                                class="p-2.5 rounded-2xl border text-left transition cursor-pointer ${active ? "bg-emerald-600/25 border-emerald-400 ring-1 ring-emerald-400/60 text-white shadow-lg" : "bg-slate-950/80 border-white/10 hover:border-cyan-400/50 text-slate-300"}"
+                            >
+                                <div class="font-black text-xs ${active ? "text-emerald-300" : "text-white"}">${escHtml(lv.label)}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5 line-clamp-1">${escHtml(lv.desc)}</div>
+                            </button>
+                        `;
+                    }).join("")}
+                </div>
+            </div>
+
+            <!-- STEP 2: ROLE PLAY OPTIONS -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-300 block mb-1">Độ khó đề thi:</label>
+                    <select onchange="rpAiGenForm.difficulty=this.value;" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-cyan-300 font-bold">
+                        <option value="easy" ${f.difficulty === "easy" ? "selected" : ""}>🟢 Dễ (Easy)</option>
+                        <option value="medium" ${f.difficulty === "medium" ? "selected" : ""}>🟡 Trung bình (Medium)</option>
+                        <option value="hard" ${f.difficulty === "hard" ? "selected" : ""}>🟠 Khó (Hard)</option>
+                        <option value="challenging" ${f.difficulty === "challenging" ? "selected" : ""}>🔴 Thử thách (Challenging)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-300 block mb-1">Loại tình huống Role Play:</label>
+                    <select onchange="rpAiGenForm.scenarioType=this.value;" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-emerald-300 font-bold">
+                        ${RP_AI_GEN_SCENARIOS.map(s => `<option value="${s.id}" ${f.scenarioType === s.id ? "selected" : ""}>${escHtml(s.label)}</option>`).join("")}
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-300 block mb-1">Nguồn chủ đề:</label>
+                    <select onchange="rpAiGenForm.topicMode=this.value; _refreshRolePlayAiGenPanel();" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-amber-300 font-bold">
+                        <option value="free" ${f.topicMode === "free" ? "selected" : ""}>🎲 Chủ đề tự do (AI đề xuất)</option>
+                        <option value="pen301" ${f.topicMode === "pen301" ? "selected" : ""}>📚 Mở rộng từ 10 Units PEN301</option>
+                        <option value="custom" ${f.topicMode === "custom" ? "selected" : ""}>✍️ Chủ đề do bạn nhập</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- TOPIC INPUT + SUBMIT -->
+            <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center text-xs">
+                <input
+                    id="rp-aigen-topic-input"
+                    type="text"
+                    value="${escHtml(f.topicInput || "")}"
+                    oninput="rpAiGenForm.topicInput=this.value;"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); runGenerateRolePlayCard(); }"
+                    placeholder="${f.topicMode === "custom" ? "Nhập chủ đề cụ thể bạn muốn AI tạo đề (VD: AI Hackathon, Book Fair, Study Abroad...)..." : "Tùy chọn: ghi thêm từ khóa chủ đề muốn AI nhấn mạnh..."}"
+                    class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+                />
+                <button
+                    id="rp-aigen-submit-btn"
+                    type="button"
+                    onclick="runGenerateRolePlayCard()"
+                    ${f.busy ? "disabled" : ""}
+                    class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-extrabold shadow-lg disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                >
+                    ${f.busy ? "⏳ AI đang tạo đề Role Play..." : "✨ AI – Generate Role Play Exam"}
+                </button>
+            </div>
+
+            <!-- SAVED AI-GENERATED ROLE PLAY CARDS LIBRARY -->
+            ${savedCards.length ? `
+                <div class="pt-3 border-t border-white/10 space-y-3">
+                    <p class="text-xs font-extrabold text-emerald-300">🤖 Đề Role Play AI đã lưu (${savedCards.length} đề — đồng bộ đa thiết bị):</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        ${savedCards.map(card => {
+                            const cardAttempts = history.filter(h => h.topicId === card.id);
+                            const best = cardAttempts.length ? Math.max(...cardAttempts.map(a => Number(a.overallScore) || 0)).toFixed(1) : null;
+                            return `
+                                <div class="p-4 rounded-2xl bg-slate-950/90 border border-emerald-500/25 hover:border-emerald-400/60 transition flex flex-col justify-between gap-3 text-xs">
+                                    <div class="space-y-2">
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                ${typeof renderLevelBadge === "function" ? renderLevelBadge(card.cefrLevel || "B1") : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">${escHtml(card.cefrLevel || "B1")}</span>`}
+                                                <span class="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 text-[10px] font-bold">🤖 AI • ${escHtml(card.difficulty || "medium")}</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cardAttempts.length ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-900 text-slate-400"}">
+                                                    ${cardAttempts.length ? `✓ Đã thi (${cardAttempts.length}${best ? ` • ${best}/10` : ""})` : "Chưa thi"}
+                                                </span>
+                                            </div>
+                                            <button type="button" onclick='deleteCustomRolePlayCard(${JSON.stringify(card.id)})' title="Xóa đề AI này" class="px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold cursor-pointer">🗑️</button>
+                                        </div>
+                                        <div>
+                                            <h5 class="font-black text-white text-sm leading-snug">${escHtml(card.icon || "✨")} ${escHtml(card.cardTitle)}</h5>
+                                            <p class="text-[11px] text-slate-300 mt-1 line-clamp-2">${escHtml(card.shortDescVi || "")}</p>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                            <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/5 text-[11px] text-cyan-200 truncate">
+                                                <span class="text-slate-500 font-bold">A:</span> ${escHtml(card.studentA?.posterTitle || "")}
+                                            </div>
+                                            <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/5 text-[11px] text-violet-200 truncate">
+                                                <span class="text-slate-500 font-bold">B:</span> ${escHtml(card.studentB?.posterTitle || "")}
+                                            </div>
+                                        </div>
+                                        <p class="text-[10px] text-slate-500">Tạo ngày ${new Date(card.createdAt || Date.now()).toLocaleDateString("vi-VN")} • Part 1 (2 Posters) + Part 2 (${(card.part2Questions || []).length} câu)</p>
+                                    </div>
+                                    <button type="button" onclick='startRolePlayTopicExam(${JSON.stringify(card.id)})' class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 font-black text-xs shadow-lg cursor-pointer transition">
+                                        🎲 Phân vai ngẫu nhiên &amp; Vào thi ngay →
+                                    </button>
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+            ` : ""}
+        </div>
+    `;
+}
+
+async function runGenerateRolePlayCard() {
+    const f = rpAiGenForm;
+    if (!f.cefrConfirmed || !f.cefrLevel) {
+        showToast("⚠️ Vui lòng chọn trình độ CEFR (A1 – C2) ở Bước 1 trước khi tạo đề Role Play!", "warning");
+        return;
+    }
+    if (f.topicMode === "custom" && !String(f.topicInput || "").trim()) {
+        showToast("⚠️ Vui lòng nhập chủ đề bạn muốn AI tạo đề!", "warning");
+        document.getElementById("rp-aigen-topic-input")?.focus();
+        return;
+    }
+    if (f.busy) return;
+
+    const aiConnected = typeof AIClient !== "undefined" && AIClient.status.connected && appSettings?.aiConsentAccepted;
+    if (!aiConnected || !navigator.onLine) {
+        showToast("Không tạo được đề AI: Vui lòng kết nối Internet và bật AI Backend.", "error");
+        return;
+    }
+
+    f.busy = true;
+    _refreshRolePlayAiGenPanel();
+    showToast(`✨ AI đang tạo đề Role Play chuẩn PEN301 trình độ ${f.cefrLevel} (${f.difficulty})...`);
+
+    try {
+        const res = await AIClient.request("roleplay-generate-card", {
+            cefrLevel: f.cefrLevel,
+            difficulty: f.difficulty,
+            scenarioType: f.scenarioType,
+            topicMode: f.topicMode,
+            topic: String(f.topicInput || "").trim()
+        });
+
+        if (!res || !res.ok || !res.data || !res.data.id) {
+            showToast("Không tạo được đề Role Play AI: " + (res?.error || "Vui lòng thử lại."), "error");
+            return;
+        }
+
+        const newCard = res.data;
+        saveCustomRolePlayCard(newCard);
+        f.topicInput = "";
+        showToast(`✅ Đã tạo & lưu đề "${newCard.cardTitle}" (${newCard.cefrLevel})! Đang mở phòng chuẩn bị...`, "success");
+        // Open directly into Random Role Assignment + 2-Column Exam Sheet + 2-Min Preparation (just like LearningHub opens new AI exercises!)
+        startRolePlayTopicExam(newCard.id);
+    } catch (err) {
+        showToast("Lỗi tạo đề Role Play AI: " + (err?.message || "Vui lòng thử lại."), "error");
+    } finally {
+        f.busy = false;
+        if (rpState.screen === "units") _refreshRolePlayAiGenPanel();
+    }
 }
