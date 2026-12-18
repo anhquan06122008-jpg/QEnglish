@@ -923,6 +923,146 @@ Return STRICT JSON:
         };
     }
 
+    if (task === "roleplay-qa-builder") {
+        const unitTitle = String(payload.unitTitle || "PEN301 Role Play").trim().slice(0, 160);
+        const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
+        const topicTitle = String(payload.topicTitle || cardTitle).trim().slice(0, 180);
+        const userRole = payload.userRole === "B" ? "B" : "A";
+        const aiRole = userRole === "A" ? "B" : "A";
+        const currentLevel = String(payload.currentLevel || "B1").trim().toUpperCase().slice(0, 6);
+        const targetLevel = String(payload.targetLevel || "B1").trim().toUpperCase().slice(0, 6);
+        const userPoster = payload.userPoster || {};
+        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts.slice(0, 8) : [];
+        const partnerPosterTitle = String(payload.partnerPosterTitle || "").trim().slice(0, 140);
+        const officialPart2Questions = Array.isArray(payload.officialPart2Questions) ? payload.officialPart2Questions.slice(0, 6) : [];
+        const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-36) : [];
+        const part2Transcript = Array.isArray(payload.part2Transcript) ? payload.part2Transcript.slice(-36) : [];
+        const userQuestions = Array.isArray(payload.userQuestions) ? payload.userQuestions.slice(0, 16) : [];
+        const userAnswers = Array.isArray(payload.userAnswers) ? payload.userAnswers.slice(0, 16) : [];
+        const grammarErrors = Array.isArray(payload.grammarErrors) ? payload.grammarErrors.slice(0, 10) : [];
+        const vocabNotes = payload.vocabNotes || {};
+
+        return {
+            system: `You are an expert CEFR English Speaking Curriculum Designer & Examiner building the "SMART QUESTION & ANSWER BUILDER (A1 to C2)" for a Vietnamese university student who just completed a PEN301 Speaking Role Play exam.
+
+CRITICAL PEDAGOGICAL RULES (STRICTLY ENFORCED):
+1. GROUND EVERYTHING IN THIS EXACT EXAM & TRANSCRIPT:
+   - Every question and every answer MUST directly match the exact PEN301 Unit/Topic ("${unitTitle} — ${topicTitle}"), the student's actual posters/prompts, Part 2 discussion theme, and actual weaknesses detected in the student's Part 1 & Part 2 transcripts.
+   - NEVER output generic unrelated sentences.
+2. TEACH BOTH DIRECTIONS AT ALL 6 CEFR LEVELS (A1, A2, B1, B2, C1, C2):
+   - "question_builder": 3 questions per CEFR level (A1..C2) covering real communicative goals from this exam (e.g. asking location/time/price/details in Part 1, asking follow-up/opinion/reason questions in Part 1 & Part 2).
+   - "answer_builder": 3 answers per CEFR level (A1..C2) covering real communicative goals from this exam (direct poster answer, explaining preferences/reasons, giving examples/comparing/evaluating in Part 2).
+   - Keep the SAME 3 core communicative intents aligned across A1 -> A2 -> B1 -> B2 -> C1 -> C2 so the learner clearly sees how ONE simple A1 idea evolves step-by-step all the way to C2!
+3. TRUE CEFR DIFFERENTIATION (NEVER just swap 1 synonym across 6 identical sentences!):
+   - A1 (Beginner): VERY SHORT (4–10 words), simple present/basic Wh-questions, common high-frequency words, zero complex clauses, instant speaking reflex (e.g., "Where is the cafe?" / "It is near the park."). NEVER artificially long!
+   - A2 (Elementary): Complete natural questions with specific details & simple compound answers using "and / because / so" (e.g., "Where is the cafe located?" / "It starts at 2 p.m., and it costs $20.").
+   - B1 (Intermediate): Open/expanding questions asking reasons, frequency, preferences + structured answers explaining opinions and reasons ("prefer X to Y because...", "participate in...").
+   - B2 (Upper Intermediate): Deeper analytical questions ("What factors influence...", "To what extent...") + well-developed answers with strong collocations, relative/adverbial clauses, and clear examples.
+   - C1 (Advanced): Comparative, evaluative, probing questions ("What underlying factors might explain...", "How has ... transformed...") + nuanced answers weighing perspectives with sophisticated lexical precision.
+   - C2 (Proficiency): Highly flexible, natural, subtle high-level discourse ("In what ways might...", "While..., its long-term value depends on...") with idiomatic precision, nuance, and intellectual depth.
+4. REALISTIC LEVEL DISTINCTION (Current vs Target vs Recommended):
+   - Do NOT assume learners need C1/C2 to pass PEN301.
+   - Distinguish current_level (shown in transcript), target_level (learner's goal), and recommended_level (the realistic next step — usually current_level or +1 band to build a solid foundation first).
+5. EXPLAIN CLEARLY IN VIETNAMESE:
+   - Every item MUST include an accurate Vietnamese translation, clear grammar structure explanation, key_structure formula, vocabulary_notes, and level_difference_vi explaining what changed at that CEFR level.
+6. Return STRICT RFC-8259 JSON only.`,
+            prompt: `PEN301 Exam Context:
+- Unit: ${unitTitle} | Card: ${cardTitle} | Topic: ${topicTitle}
+- User Role: Student ${userRole} | AI Partner Role: Student ${aiRole}
+- User's Poster: ${JSON.stringify(userPoster)}
+- User's Question Prompts (for "${partnerPosterTitle}"): ${JSON.stringify(userPrompts)}
+- Official Part 2 Discussion Questions: ${JSON.stringify(officialPart2Questions)}
+- Learner Current Level (from eval): ${currentLevel} | Learner Target Level: ${targetLevel}
+
+Learner's Extracted Questions:
+${JSON.stringify(userQuestions)}
+
+Learner's Extracted Answers:
+${JSON.stringify(userAnswers)}
+
+Detected Grammar Errors:
+${JSON.stringify(grammarErrors)}
+
+Detected Vocabulary Notes:
+${JSON.stringify(vocabNotes)}
+
+Part 1 Full Transcript:
+${JSON.stringify(part1Transcript)}
+
+Part 2 Full Transcript:
+${JSON.stringify(part2Transcript)}
+
+Generate the Smart Question & Answer Builder (ALL 6 CEFR levels: A1, A2, B1, B2, C1, C2 — 3 items per level in question_builder and 3 items per level in answer_builder, progressing the SAME 3 exam-specific ideas from A1 to C2).
+
+Return STRICT JSON matching this exact schema:
+{
+  "topic_context": "Tóm tắt ngữ cảnh đề thi & mục tiêu giao tiếp cụ thể của bài vừa thi (bằng tiếng Việt)",
+  "current_level": "${currentLevel}",
+  "target_level": "${targetLevel}",
+  "recommended_level": "Cấp độ khuyến nghị luyện tiếp (VD: A2 hoặc B1)",
+  "level_advice_vi": "Lời khuyên lộ trình thực tế: phân biệt trình độ hiện tại, mục tiêu và lý do nên chắc nền trước khi nhảy quá xa.",
+  "identified_weaknesses": [
+    "Điểm yếu thực tế 1 rút từ transcript (VD: thiếu trợ động từ trong câu hỏi, câu trả lời Part 2 còn ngắn...)",
+    "Điểm yếu thực tế 2",
+    "Điểm yếu thực tế 3"
+  ],
+  "progression_summary_vi": {
+    "A1": "Giải thích ngắn vì sao A1 ngắn gọn, dễ nhớ và giúp phản xạ ngay.",
+    "A2": "A2 đã bổ sung thêm thông tin cụ thể và câu hoàn chỉnh hơn như thế nào.",
+    "B1": "B1 phát triển ý, giải thích lý do và hỏi mở rộng ra sao.",
+    "B2": "B2 sử dụng cấu trúc ngữ pháp và collocations nâng cao nào.",
+    "C1": "C1 phân tích, so sánh và diễn đạt tinh tế hơn ở điểm nào.",
+    "C2": "C2 thể hiện sự linh hoạt, sắc thái tự nhiên và chiều sâu ra sao."
+  },
+  "question_builder": {
+    "A1": [
+      {
+        "id": "q-a1-1",
+        "category_vi": "Hỏi thông tin chính (Part 1)",
+        "question": "Short natural A1 question (4-9 words) grounded in this exact topic",
+        "vietnamese_translation": "Bản dịch tiếng Việt tự nhiên",
+        "key_structure": "Where is ...? / What time is ...?",
+        "grammar_explanation_vi": "Giải thích cấu trúc ngữ pháp ngắn gọn, dễ nhớ.",
+        "level_difference_vi": "Cấp A1 ưu tiên câu hỏi cực ngắn để phản xạ ngay không bị vấp.",
+        "vocabulary_notes": ["word/phrase: nghĩa tiếng Việt"]
+      }
+    ],
+    "A2": [],
+    "B1": [],
+    "B2": [],
+    "C1": [],
+    "C2": []
+  },
+  "answer_builder": {
+    "A1": [
+      {
+        "id": "a-a1-1",
+        "category_vi": "Trả lời trực tiếp (Part 1 / Part 2)",
+        "related_question": "Câu hỏi tương ứng mà câu trả lời này giải đáp",
+        "answer": "Short natural A1 answer grounded in this exact topic",
+        "vietnamese_translation": "Bản dịch tiếng Việt tự nhiên",
+        "key_structure": "It is ... / I like ... because ...",
+        "grammar_explanation_vi": "Giải thích cấu trúc câu trả lời ngắn gọn, đúng ngữ pháp.",
+        "level_difference_vi": "A1 trả lời thẳng vào trọng tâm bằng 1 câu đơn giản.",
+        "vocabulary_notes": ["word/phrase: nghĩa tiếng Việt"]
+      }
+    ],
+    "A2": [],
+    "B1": [],
+    "B2": [],
+    "C1": [],
+    "C2": []
+  },
+  "improvement_tips": [
+    "Mẹo luyện tập thực tế 1 bằng tiếng Việt áp dụng ngay cho bài thi PEN301",
+    "Mẹo luyện tập thực tế 2",
+    "Mẹo luyện tập thực tế 3"
+  ]
+}
+IMPORTANT: Populate ALL 6 keys (A1, A2, B1, B2, C1, C2) inside BOTH "question_builder" AND "answer_builder" with 3 items each (18 questions + 18 answers total). Do NOT leave any level empty.`
+        };
+    }
+
     if (task === "roleplay-eval") {
         const unitTitle = String(payload.unitTitle || "PEN301 Role Play").trim().slice(0, 160);
         const cardTitle = String(payload.cardTitle || unitTitle).trim().slice(0, 160);
@@ -2329,6 +2469,91 @@ function normalizeRolePlayEvalResult(raw, payload = {}) {
     };
 }
 
+function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
+    const r = (raw && typeof raw === "object") ? raw : {};
+    const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+    const cleanStr = (v, fb = "") => (typeof v === "string" && v.trim()) ? v.trim() : fb;
+    const rawQ = (r.question_builder && typeof r.question_builder === "object") ? r.question_builder : {};
+    const rawA = (r.answer_builder && typeof r.answer_builder === "object") ? r.answer_builder : {};
+    const rawProg = (r.progression_summary_vi && typeof r.progression_summary_vi === "object") ? r.progression_summary_vi : {};
+
+    const question_builder = {};
+    const answer_builder = {};
+    const missingLevels = [];
+
+    for (const lv of levels) {
+        const qList = Array.isArray(rawQ[lv])
+            ? rawQ[lv]
+                .filter(item => item && typeof item === "object" && cleanStr(item.question))
+                .slice(0, 6)
+                .map((item, idx) => ({
+                    id: cleanStr(item.id, `q-${lv.toLowerCase()}-${idx + 1}`),
+                    category_vi: cleanStr(item.category_vi, "Đặt câu hỏi theo chủ đề"),
+                    question: cleanStr(item.question),
+                    vietnamese_translation: cleanStr(item.vietnamese_translation),
+                    key_structure: cleanStr(item.key_structure),
+                    grammar_explanation_vi: cleanStr(item.grammar_explanation_vi),
+                    level_difference_vi: cleanStr(item.level_difference_vi),
+                    vocabulary_notes: Array.isArray(item.vocabulary_notes)
+                        ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
+                        : []
+                }))
+            : [];
+
+        const aList = Array.isArray(rawA[lv])
+            ? rawA[lv]
+                .filter(item => item && typeof item === "object" && cleanStr(item.answer))
+                .slice(0, 6)
+                .map((item, idx) => ({
+                    id: cleanStr(item.id, `a-${lv.toLowerCase()}-${idx + 1}`),
+                    category_vi: cleanStr(item.category_vi, "Trả lời theo chủ đề"),
+                    related_question: cleanStr(item.related_question),
+                    answer: cleanStr(item.answer),
+                    vietnamese_translation: cleanStr(item.vietnamese_translation),
+                    key_structure: cleanStr(item.key_structure),
+                    grammar_explanation_vi: cleanStr(item.grammar_explanation_vi),
+                    level_difference_vi: cleanStr(item.level_difference_vi),
+                    vocabulary_notes: Array.isArray(item.vocabulary_notes)
+                        ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
+                        : []
+                }))
+            : [];
+
+        question_builder[lv] = qList;
+        answer_builder[lv] = aList;
+        if (qList.length === 0 || aList.length === 0) {
+            missingLevels.push(lv);
+        }
+    }
+
+    const progression_summary_vi = {};
+    for (const lv of levels) {
+        progression_summary_vi[lv] = cleanStr(rawProg[lv]);
+    }
+
+    const currentLevel = cleanStr(r.current_level, cleanStr(payload.currentLevel, "B1"));
+    const targetLevel = cleanStr(r.target_level, cleanStr(payload.targetLevel, "B1"));
+    const recommendedLevel = cleanStr(r.recommended_level, currentLevel);
+
+    return {
+        topic_context: cleanStr(r.topic_context, `${cleanStr(payload.unitTitle)} — ${cleanStr(payload.topicTitle)}`),
+        current_level: currentLevel,
+        target_level: targetLevel,
+        recommended_level: recommendedLevel,
+        level_advice_vi: cleanStr(r.level_advice_vi, "Hãy củng cố chắc nền tảng ngữ pháp và phản xạ ở trình độ khuyến nghị trước khi nâng lên cấu trúc phức tạp hơn."),
+        identified_weaknesses: Array.isArray(r.identified_weaknesses)
+            ? r.identified_weaknesses.map(x => String(x || "").trim()).filter(Boolean).slice(0, 8)
+            : [],
+        progression_summary_vi,
+        question_builder,
+        answer_builder,
+        missing_levels: missingLevels,
+        improvement_tips: Array.isArray(r.improvement_tips)
+            ? r.improvement_tips.map(x => String(x || "").trim()).filter(Boolean).slice(0, 6)
+            : []
+    };
+}
+
 async function handleAIRequest({ method, task, body, clientIp, authHeader = "" }) {
     if (method === "GET" && task === "status") {
         return { statusCode: 200, json: { ok: true, ...detectProvider() } };
@@ -2470,8 +2695,8 @@ Return STRICT JSON:
 
     try {
         const { system, prompt } = buildTaskPrompt(task, body || {});
-        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise" || task === "roleplay-eval";
-        const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval";
+        const isExtendedTask = task.startsWith("pdf-") || task === "generate-more-questions" || task === "generate-skill-exercise" || task === "roleplay-eval" || task === "roleplay-qa-builder";
+        const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval" || task === "roleplay-qa-builder";
         const out = await callLLMJson(system, prompt, {
             heavy: isExtendedTask || isEvalTask,
             maxOutputTokens: isExtendedTask
@@ -2482,7 +2707,9 @@ Return STRICT JSON:
             ? normalizeWritingResult(out.result, body || {})
             : (task === "translation-eval"
                 ? normalizeTranslationResult(out.result, body || {})
-                : (task === "roleplay-eval" ? normalizeRolePlayEvalResult(out.result, body || {}) : out.result));
+                : (task === "roleplay-eval"
+                    ? normalizeRolePlayEvalResult(out.result, body || {})
+                    : (task === "roleplay-qa-builder" ? normalizeRolePlayQaBuilderResult(out.result, body || {}) : out.result)));
         return {
             statusCode: 200,
             json: {

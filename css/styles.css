@@ -30,6 +30,7 @@ body {
     background-attachment: fixed;
     min-height: 100vh;
     overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* ==================== CUSTOM SCROLLBAR ==================== */
@@ -478,4 +479,63 @@ select optgroup {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+}
+
+/* ==================== ROLE PLAY V2: FIXED / STICKY MICROPHONE DOCK ==================== */
+.rp-live-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.rp-live-main {
+    min-width: 0;
+    padding-bottom: 196px;
+}
+
+.rp-mic-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    z-index: 38;
+    background: rgba(9, 13, 22, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(139, 92, 246, 0.35);
+    box-shadow: 0 -14px 36px rgba(2, 6, 23, 0.78);
+    padding: 0.65rem 0.85rem;
+}
+
+@media (min-width: 1024px) {
+    .rp-live-layout {
+        grid-template-columns: minmax(0, 1fr) 328px;
+        gap: 1.25rem;
+    }
+
+    .rp-live-main {
+        padding-bottom: 1.5rem;
+    }
+
+    .rp-mic-dock {
+        position: sticky;
+        top: 76px;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        z-index: 20;
+        max-height: calc(100vh - 92px);
+        overflow-y: auto;
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 1.5rem;
+        padding: 1.15rem;
+        box-shadow: 0 20px 44px -16px rgba(2, 6, 23, 0.75);
+    }
+}
+
+@media (min-width: 1280px) {
+    .rp-live-layout {
+        grid-template-columns: minmax(0, 1fr) 348px;
+    }
 }

@@ -1086,6 +1086,18 @@ const CloudClient = {
                     .sort((x, y) => new Date(y.completedAt || 0) - new Date(x.completedAt || 0))
                     .slice(0, 150);
             }
+            if (a.favoriteRolePlayQA || b.favoriteRolePlayQA || a.deletedFavoriteRolePlayQAIds || b.deletedFavoriteRolePlayQAIds) {
+                const delFav = Array.from(new Set([
+                    ...(Array.isArray(b.deletedFavoriteRolePlayQAIds) ? b.deletedFavoriteRolePlayQAIds : []),
+                    ...(Array.isArray(a.deletedFavoriteRolePlayQAIds) ? a.deletedFavoriteRolePlayQAIds : [])
+                ].map(String))).slice(-400);
+                const delFavSet = new Set(delFav);
+                out.deletedFavoriteRolePlayQAIds = delFav;
+                out.favoriteRolePlayQA = mergeByKey(a.favoriteRolePlayQA, b.favoriteRolePlayQA, f => String(f.favKey || f.id || JSON.stringify(f)))
+                    .filter(f => !delFavSet.has(String(f.favKey || f.id || "")))
+                    .sort((x, y) => new Date(y.savedAt || 0) - new Date(x.savedAt || 0))
+                    .slice(0, 300);
+            }
             extraKeys.forEach(k => {
                 if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
             });
