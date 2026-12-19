@@ -226,8 +226,20 @@ function renderDashboardRadarChart(skills) {
         skills.vocabGrammar
     ];
 
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const radarFill = isDark ? "rgba(96, 165, 250, 0.22)" : "rgba(37, 99, 235, 0.14)";
+    const radarStroke = isDark ? "#60A5FA" : "#2563EB";
+    const radarGrid = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(17, 19, 24, 0.08)";
+    const radarLabel = isDark ? "#B4BDD0" : "#434B5A";
+
     if (skillRadarChartInstance) {
         skillRadarChartInstance.data.datasets[0].data = dataArr;
+        skillRadarChartInstance.data.datasets[0].backgroundColor = radarFill;
+        skillRadarChartInstance.data.datasets[0].borderColor = radarStroke;
+        skillRadarChartInstance.data.datasets[0].pointBackgroundColor = radarStroke;
+        skillRadarChartInstance.options.scales.r.grid.color = radarGrid;
+        skillRadarChartInstance.options.scales.r.angleLines.color = radarGrid;
+        skillRadarChartInstance.options.scales.r.pointLabels.color = radarLabel;
         skillRadarChartInstance.update();
         return;
     }
@@ -239,9 +251,9 @@ function renderDashboardRadarChart(skills) {
             datasets: [{
                 label: "Mức độ hoàn thiện (%)",
                 data: dataArr,
-                backgroundColor: "rgba(139, 92, 246, 0.28)",
-                borderColor: "#8B5CF6",
-                pointBackgroundColor: "#06B6D4",
+                backgroundColor: radarFill,
+                borderColor: radarStroke,
+                pointBackgroundColor: radarStroke,
                 borderWidth: 2
             }]
         },
@@ -253,9 +265,9 @@ function renderDashboardRadarChart(skills) {
                     min: 0,
                     max: 100,
                     ticks: { stepSize: 25, display: false },
-                    grid: { color: "rgba(255,255,255,0.08)" },
-                    angleLines: { color: "rgba(255,255,255,0.08)" },
-                    pointLabels: { color: "#cbd5e1", font: { size: 11, weight: "bold" } }
+                    grid: { color: radarGrid },
+                    angleLines: { color: radarGrid },
+                    pointLabels: { color: radarLabel, font: { size: 11, weight: "600", family: "'Plus Jakarta Sans', sans-serif" } }
                 }
             },
             plugins: { legend: { display: false } }
@@ -464,8 +476,20 @@ function renderProgressAnalyticsPage() {
     if (wkCanvas && typeof Chart !== "undefined") {
         const labels = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
         const mins = weekly.thisWeek.minutesByDay.map(d => d.minutes);
+        const isDarkWk = document.documentElement.getAttribute("data-theme") === "dark";
+        const barFill = isDarkWk ? "rgba(96, 165, 250, 0.72)" : "rgba(37, 99, 235, 0.82)";
+        const barBorder = isDarkWk ? "#60A5FA" : "#2563EB";
+        const tickColor = isDarkWk ? "#94A3B8" : "#556072";
+        const xTickColor = isDarkWk ? "#CBD5E1" : "#1F2430";
+        const gridColor = isDarkWk ? "rgba(255, 255, 255, 0.06)" : "rgba(17, 19, 24, 0.06)";
+
         if (weeklyMinutesChartInstance) {
             weeklyMinutesChartInstance.data.datasets[0].data = mins;
+            weeklyMinutesChartInstance.data.datasets[0].backgroundColor = barFill;
+            weeklyMinutesChartInstance.data.datasets[0].borderColor = barBorder;
+            weeklyMinutesChartInstance.options.scales.y.ticks.color = tickColor;
+            weeklyMinutesChartInstance.options.scales.y.grid.color = gridColor;
+            weeklyMinutesChartInstance.options.scales.x.ticks.color = xTickColor;
             weeklyMinutesChartInstance.update();
         } else {
             weeklyMinutesChartInstance = new Chart(wkCanvas.getContext("2d"), {
@@ -475,18 +499,18 @@ function renderProgressAnalyticsPage() {
                     datasets: [{
                         label: "Phút học tập",
                         data: mins,
-                        backgroundColor: "rgba(6, 182, 212, 0.55)",
-                        borderColor: "#06B6D4",
-                        borderWidth: 1,
-                        borderRadius: 8
+                        backgroundColor: barFill,
+                        borderColor: barBorder,
+                        borderWidth: 0,
+                        borderRadius: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
-                        x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }
+                        y: { beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+                        x: { ticks: { color: xTickColor }, grid: { display: false } }
                     },
                     plugins: { legend: { display: false } }
                 }
