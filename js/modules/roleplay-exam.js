@@ -74,6 +74,7 @@ let rpState = {
     mobileTextInputOpen: false,
     qaBuilderActiveLevel: "A1", // 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'FAV'
     qaBuilderLoading: false,
+    qaBuilderLoadingLevels: [],
     qaBuilderError: ""
 };
 
@@ -3252,61 +3253,111 @@ async function fetchRolePlaySmartQaBuilder(attemptRecord) {
         targetLevel: attemptRecord.targetLevel || _getRolePlayTargetLevel()
     };
 
-    // Run 2 fast parallel calls (A1-B1 foundation + B2-C2 advanced) to avoid single-shot LLM 504 timeouts
-    const [resFound, resAdv] = await Promise.all([
-        AIClient.request("roleplay-qa-builder", { ...basePayload, bandGroup: "foundation" }),
-        AIClient.request("roleplay-qa-builder", { ...basePayload, bandGroup: "advanced" })
-    ]);
-
-    rpState.qaBuilderLoading = false;
-
-    const dFound = (resFound && resFound.ok && resFound.data) ? resFound.data : null;
-    const dAdv = (resAdv && resAdv.ok && resAdv.data) ? resAdv.data : null;
-
-    if (dFound || dAdv) {
-        const primary = dFound || dAdv;
-        const allLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
-        const question_builder = {};
-        const answer_builder = {};
-        const progression_summary_vi = {};
-        const missing_levels = [];
-
-        for (const lv of allLevels) {
-            const src = ["A1", "A2", "B1"].includes(lv) ? (dFound || dAdv) : (dAdv || dFound);
-            const qs = Array.isArray(src?.question_builder?.[lv]) ? src.question_builder[lv] : [];
-            const as = Array.isArray(src?.answer_builder?.[lv]) ? src.answer_builder[lv] : [];
-            question_builder[lv] = qs;
-            answer_builder[lv] = as;
-            progression_summary_vi[lv] = src?.progression_summary_vi?.[lv] || "";
-            if (qs.length === 0 || as.length === 0) missing_levels.push(lv);
-        }
-
-        const merged = {
-            topic_context: primary.topic_context || `${attemptRecord.unitTitle} — ${attemptRecord.cardTitle}`,
-            current_level: primary.current_level || basePayload.currentLevel,
-            target_level: primary.target_level || basePayload.targetLevel,
-            recommended_level: primary.recommended_level || primary.current_level || basePayload.currentLevel,
-            level_advice_vi: primary.level_advice_vi || "",
-            identified_weaknesses: Array.isArray(primary.identified_weaknesses) ? primary.identified_weaknesses : [],
-            progression_summary_vi,
-            question_builder,
-            answer_builder,
-            missing_levels,
-            improvement_tips: Array.isArray(primary.improvement_tips) ? primary.improvement_tips : []
+    const allLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+    const mergeSingleResultIntoRecord = (targetRec, lv, data) => {
+        if (!data) return;
+        const existing = targetRec.smartQaBuilder || {
+            topic_context: `${targetRec.unitTitle} — ${targetRec.cardTitle}`,
+            current_level: basePayload.currentLevel,
+            target_level: basePayload.targetLevel,
+            recommended_level: basePayload.currentLevel,
+            level_advice_vi: "",
+            identified_weaknesses: [],
+            progression_summary_vi: {},
+            question_builder: {},
+            answer_builder: {},
+            missing_levels: [],
+            improvement_tips: []
         };
+        if (data.topic_context && (!existing.topic_context || lv === "A1")) existing.topic_context = data.topic_context;
+        if (data.current_level && lv === "A1") existing.current_level = data.current_level;
+        if (data.target_level && lv === "A1") existing.target_level = data.target_level;
+        if (data.recommended_level && lv === "A1") existing.recommended_level = data.recommended_level;
+        if (data.level_advice_vi && (!existing.level_advice_vi || lv === "A1")) existing.level_advice_vi = data.level_advice_vi;
+        if (Array.isArray(data.identified_weaknesses) && data.identified_weaknesses.length && (!existing.identified_weaknesses.length || lv === "A1")) {
+            existing.identified_weaknesses = data.identified_weaknesses;
+        }
+        if (Array.isArray(data.improvement_tips) && data.improvement_tips.length && (!existing.improvement_tips.length || lv === "A1")) {
+            existing.improvement_tips = data.improvement_tips;
+        }
+        existing.question_builder[lv] = Array.isArray(data.question_builder?.[lv]) ? data.question_builder[lv] : [];
+        existing.answer_builder[lv] = Array.isArray(data.answer_builder?.[lv]) ? data.answer_builder[lv] : [];
+        if (data.progression_summary_vi?.[lv]) {
+            existing.progression_summary_vi[lv] = data.progression_summary_vi[lv];
+        }
+        existing.missing_levels = allLevels.filter(k =>
+            !(Array.isArray(existing.question_builder[k]) && existing.question_builder[k].length > 0 &&
+              Array.isArray(existing.answer_builder[k]) && existing.answer_builder[k].length > 0)
+        );
+        targetRec.smartQaBuilder = existing;
+        if (existing.current_level) targetRec.currentLevel = existing.current_level;
+        if (existing.target_level) targetRec.targetLevel = existing.target_level;
+        if (existing.recommended_level) targetRec.recommendedLevel = existing.recommended_level;
+    };
 
-        attemptRecord.smartQaBuilder = merged;
-        if (merged.current_level) attemptRecord.currentLevel = merged.current_level;
-        if (merged.target_level) attemptRecord.targetLevel = merged.target_level;
-        if (merged.recommended_level) attemptRecord.recommendedLevel = merged.recommended_level;
-        rpState.qaBuilderError = "";
-        _updateSavedRolePlayAttemptRecord(attemptRecord);
+    const runBatch = async (levelsBatch) => {
+        rpState.qaBuilderLoadingLevels = Array.from(new Set([...(rpState.qaBuilderLoadingLevels || []), ...levelsBatch]));
+        _refreshSmartQaBuilderDOM();
+        const responses = await Promise.all(
+            levelsBatch.map(lv =>
+                AIClient.request("roleplay-qa-builder", {
+                    ...basePayload,
+                    singleLevel: lv,
+                    includeMeta: lv === "A1"
+                }).then(res => ({ lv, res }))
+            )
+        );
+        let anyOk = false;
+        let lastErr = "";
+        for (const { lv, res } of responses) {
+            rpState.qaBuilderLoadingLevels = (rpState.qaBuilderLoadingLevels || []).filter(x => x !== lv);
+            if (res && res.ok && res.data) {
+                mergeSingleResultIntoRecord(attemptRecord, lv, res.data);
+                anyOk = true;
+            } else if (res && res.error) {
+                lastErr = res.error;
+            }
+        }
+        if (anyOk) {
+            rpState.qaBuilderError = "";
+            _updateSavedRolePlayAttemptRecord(attemptRecord);
+        }
+        return { anyOk, lastErr };
+    };
+
+    // Single-level retry mode (fast ~5s per level)
+    const onlyLevel = arguments.length >= 2 && arguments[1] ? String(arguments[1]).toUpperCase() : "";
+    if (allLevels.includes(onlyLevel)) {
+        rpState.qaBuilderLoading = !attemptRecord.smartQaBuilder;
+        const { anyOk, lastErr } = await runBatch([onlyLevel]);
+        rpState.qaBuilderLoading = false;
+        if (!anyOk && !attemptRecord.smartQaBuilder) {
+            rpState.qaBuilderError = lastErr || `AI chưa tạo được cấp độ ${onlyLevel}. Vui lòng thử lại.`;
+        }
         _refreshSmartQaBuilderDOM();
         return;
     }
 
-    rpState.qaBuilderError = resFound?.error || resAdv?.error || "AI chưa trả về dữ liệu hợp lệ cho Smart Question & Answer Builder. Vui lòng bấm Thử tạo lại.";
+    // Full 6-level generation: Batch 1 (A1, A2, B1 — 5Q+5A each) -> immediate render -> Batch 2 (B2, C1, C2 — 5Q+5A each)
+    rpState.qaBuilderLoadingLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
     _refreshSmartQaBuilderDOM();
+
+    const b1 = await runBatch(["A1", "A2", "B1"]);
+    rpState.qaBuilderLoading = false;
+    _refreshSmartQaBuilderDOM();
+
+    const b2 = await runBatch(["B2", "C1", "C2"]);
+    rpState.qaBuilderLoadingLevels = [];
+
+    if (!b1.anyOk && !b2.anyOk && !attemptRecord.smartQaBuilder) {
+        rpState.qaBuilderError = b1.lastErr || b2.lastErr || "AI chưa trả về dữ liệu hợp lệ cho Smart Question & Answer Builder. Vui lòng bấm Thử tạo lại.";
+    }
+    _refreshSmartQaBuilderDOM();
+}
+
+function retrySingleRolePlayQaLevel(levelCode) {
+    if (!rpState.currentAttemptRecord || !levelCode) return;
+    fetchRolePlaySmartQaBuilder(rpState.currentAttemptRecord, levelCode);
 }
 
 function _updateSavedRolePlayAttemptRecord(updatedRecord) {
@@ -3487,7 +3538,8 @@ function _renderSmartQaBuilderSection(record) {
                 const isActive = activeTab === m.level;
                 const qCount = (qa.question_builder?.[m.level] || []).length;
                 const aCount = (qa.answer_builder?.[m.level] || []).length;
-                const hasIssue = qCount === 0 || aCount === 0;
+                const isLvLoading = Array.isArray(rpState.qaBuilderLoadingLevels) && rpState.qaBuilderLoadingLevels.includes(m.level);
+                const hasIssue = !isLvLoading && (qCount === 0 || aCount === 0);
                 return `
                     <button
                         type="button"
@@ -3503,7 +3555,7 @@ function _renderSmartQaBuilderSection(record) {
                     >
                         <span>${m.level}</span>
                         <span class="hidden sm:inline font-semibold opacity-80">– ${m.name}</span>
-                        ${hasIssue ? `<span class="text-amber-400" title="Cấp độ này bị thiếu dữ liệu từ AI">⚠️</span>` : ""}
+                        ${isLvLoading ? `<span class="animate-spin inline-block text-cyan-300" title="Đang tạo 5 câu hỏi & 5 câu trả lời...">⏳</span>` : (hasIssue ? `<span class="text-amber-400" title="Cấp độ này bị thiếu dữ liệu từ AI">⚠️</span>` : "")}
                     </button>
                 `;
             }).join("")}
@@ -3563,8 +3615,15 @@ function _renderSmartQaBuilderSection(record) {
         const questions = Array.isArray(qa.question_builder?.[activeTab]) ? qa.question_builder[activeTab] : [];
         const answers = Array.isArray(qa.answer_builder?.[activeTab]) ? qa.answer_builder[activeTab] : [];
         const progSummary = qa.progression_summary_vi?.[activeTab] || "";
+        const isActiveLvLoading = Array.isArray(rpState.qaBuilderLoadingLevels) && rpState.qaBuilderLoadingLevels.includes(meta.level);
 
-        tabBodyHtml = `
+        tabBodyHtml = isActiveLvLoading && questions.length === 0 && answers.length === 0 ? `
+            <div class="p-8 rounded-2xl bg-slate-950/80 border border-cyan-500/25 text-center space-y-2.5">
+                <div class="text-3xl animate-spin inline-block">⏳</div>
+                <p class="text-sm font-extrabold text-cyan-200">AI đang tạo 5 câu hỏi &amp; 5 câu trả lời cho cấp độ ${meta.level} – ${meta.name}...</p>
+                <p class="text-xs text-slate-400">Vui lòng đợi vài giây, dữ liệu sẽ tự hiển thị ngay khi hoàn tất.</p>
+            </div>
+        ` : `
             <div class="space-y-4">
                 <!-- Active CEFR Band Summary -->
                 <div class="p-4 rounded-2xl border ${meta.colorCls} space-y-1">
@@ -3588,8 +3647,8 @@ function _renderSmartQaBuilderSection(record) {
                             : `
                                 <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 space-y-2">
                                     <p class="font-extrabold">⚠️ AI chưa trả về câu hỏi mẫu cho cấp độ ${meta.level}.</p>
-                                    <p class="text-slate-300">Hệ thống không chèn dữ liệu giả. Bấm nút bên dưới để yêu cầu AI tạo lại đầy đủ.</p>
-                                    <button type="button" onclick="retryCurrentRolePlayQaBuilder()" class="px-3 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 font-bold cursor-pointer">🔄 Tạo lại bằng AI</button>
+                                    <p class="text-slate-300">Hệ thống không chèn dữ liệu giả. Bấm nút bên dưới để yêu cầu AI tạo riêng 5 câu hỏi &amp; 5 câu trả lời cho cấp độ ${meta.level}.</p>
+                                    <button type="button" onclick="retrySingleRolePlayQaLevel('${meta.level}')" class="px-3 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 font-bold cursor-pointer">🔄 Tạo lại cấp độ ${meta.level} (5Q + 5A)</button>
                                 </div>
                             `
                         }
@@ -3606,8 +3665,8 @@ function _renderSmartQaBuilderSection(record) {
                             : `
                                 <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 space-y-2">
                                     <p class="font-extrabold">⚠️ AI chưa trả về câu trả lời mẫu cho cấp độ ${meta.level}.</p>
-                                    <p class="text-slate-300">Hệ thống không chèn dữ liệu giả. Bấm nút bên dưới để yêu cầu AI tạo lại đầy đủ.</p>
-                                    <button type="button" onclick="retryCurrentRolePlayQaBuilder()" class="px-3 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 font-bold cursor-pointer">🔄 Tạo lại bằng AI</button>
+                                    <p class="text-slate-300">Hệ thống không chèn dữ liệu giả. Bấm nút bên dưới để yêu cầu AI tạo riêng 5 câu hỏi &amp; 5 câu trả lời cho cấp độ ${meta.level}.</p>
+                                    <button type="button" onclick="retrySingleRolePlayQaLevel('${meta.level}')" class="px-3 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 font-bold cursor-pointer">🔄 Tạo lại cấp độ ${meta.level} (5Q + 5A)</button>
                                 </div>
                             `
                         }

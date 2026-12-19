@@ -1035,13 +1035,21 @@ Return STRICT JSON matching this exact schema:
         const aiRole = userRole === "A" ? "B" : "A";
         const currentLevel = String(payload.currentLevel || "B1").trim().toUpperCase().slice(0, 6);
         const targetLevel = String(payload.targetLevel || "B1").trim().toUpperCase().slice(0, 6);
-        const bandGroup = String(payload.bandGroup || "all").trim().toLowerCase(); // 'foundation' (A1-B1) | 'advanced' (B2-C2) | 'all'
-        const targetLevels = bandGroup === "foundation"
-            ? ["A1", "A2", "B1"]
-            : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : ["A1", "A2", "B1", "B2", "C1", "C2"]);
+        const singleLevel = String(payload.singleLevel || "").trim().toUpperCase();
+        const validLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+        const bandGroup = String(payload.bandGroup || "all").trim().toLowerCase();
+        const targetLevels = validLevels.includes(singleLevel)
+            ? [singleLevel]
+            : (bandGroup === "foundation"
+                ? ["A1", "A2", "B1"]
+                : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : validLevels));
         const levelsStr = targetLevels.join(", ");
+        const isSingleMode = targetLevels.length === 1;
+        const itemsPerLevel = isSingleMode ? 5 : 2;
+        const includeMeta = !isSingleMode || singleLevel === "A1" || Boolean(payload.includeMeta);
+
         const userPoster = payload.userPoster || {};
-        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts.slice(0, 6) : [];
+        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts.slice(0, 8) : [];
         const partnerPosterTitle = String(payload.partnerPosterTitle || "").trim().slice(0, 120);
         const officialPart2Questions = Array.isArray(payload.officialPart2Questions) ? payload.officialPart2Questions.slice(0, 4) : [];
         const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-16) : [];
@@ -1070,8 +1078,9 @@ Return STRICT JSON matching this exact schema:
 CRITICAL RULES:
 1. GROUND EVERYTHING IN THIS EXACT EXAM ("${unitTitle} — ${topicTitle}") and the student's actual Part 1 & Part 2 transcripts. NEVER output generic unrelated examples.
 2. GENERATE ONLY THESE CEFR LEVELS IN THIS CALL: ${levelsStr}.
-   - Provide EXACTLY 2 distinct, high-value items per level in "question_builder" (1 Part 1 info/detail question + 1 Part 2 follow-up/opinion question) AND EXACTLY 2 distinct, high-value items per level in "answer_builder" (1 direct/expanded answer + 1 opinion/comparison answer).
-   - Keep explanations concise, sharp, and practical (1 concise Vietnamese sentence per field) so JSON is fast and never truncated.
+   - Provide AT LEAST ${itemsPerLevel} (EXACTLY ${itemsPerLevel}) distinct, high-value items per level in "question_builder" covering ALL ${itemsPerLevel} prompts/points of the exam card (e.g., all 5 PEN301 question prompts + Part 2 follow-up).
+   - Provide AT LEAST ${itemsPerLevel} (EXACTLY ${itemsPerLevel}) distinct, high-value items per level in "answer_builder" covering ALL ${itemsPerLevel} poster facts and Part 2 discussion answers!
+   - Keep Vietnamese explanations concise and crisp (1 short clear sentence per field) so JSON is fast and never truncated.
 3. TRUE CEFR DIFFERENTIATION:
 ${activeLevelSpecs}
 4. REALISTIC LEVEL DISTINCTION: Do not assume learners need C1/C2 to pass PEN301. Distinguish current_level, target_level, and recommended_level realistically.
@@ -1088,15 +1097,16 @@ Grammar Errors: ${JSON.stringify(grammarErrors)}
 Part 1 Transcript: ${JSON.stringify(part1Transcript)}
 Part 2 Transcript: ${JSON.stringify(part2Transcript)}
 
-Populate ALL levels [${levelsStr}] inside BOTH "question_builder" AND "answer_builder" with 2 items each (do NOT leave any requested level empty).
+MANDATORY COUNT: Populate [${levelsStr}] inside BOTH "question_builder" AND "answer_builder" with EXACTLY ${itemsPerLevel} items each (${itemsPerLevel} questions + ${itemsPerLevel} answers per level, covering every prompt and poster detail of this card!).
 Return STRICT JSON:
 {
-  "topic_context": "1 câu tiếng Việt tóm tắt ngữ cảnh đề thi vừa phân tích",
+  ${includeMeta ? `"topic_context": "1 câu tiếng Việt tóm tắt ngữ cảnh đề thi vừa phân tích",
   "current_level": "${currentLevel}",
   "target_level": "${targetLevel}",
   "recommended_level": "Cấp độ nên luyện tiếp",
   "level_advice_vi": "1-2 câu khuyên lộ trình thực tế",
   "identified_weaknesses": ["Điểm yếu 1 từ transcript", "Điểm yếu 2", "Điểm yếu 3"],
+  "improvement_tips": ["Mẹo thực tế 1", "Mẹo thực tế 2", "Mẹo thực tế 3"],` : ""}
   "progression_summary_vi": {
     ${progSkeleton}
   },
@@ -1105,8 +1115,7 @@ Return STRICT JSON:
   },
   "answer_builder": {
     ${aSkeleton}
-  },
-  "improvement_tips": ["Mẹo thực tế 1", "Mẹo thực tế 2", "Mẹo thực tế 3"]
+  }
 }`
         };
     }
@@ -2596,10 +2605,14 @@ function normalizeGeneratedRolePlayCard(raw, payload = {}) {
 
 function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
     const r = (raw && typeof raw === "object") ? raw : {};
+    const singleLevel = String(payload.singleLevel || "").trim().toUpperCase();
+    const validLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
     const bandGroup = String(payload.bandGroup || "all").trim().toLowerCase();
-    const levels = bandGroup === "foundation"
-        ? ["A1", "A2", "B1"]
-        : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : ["A1", "A2", "B1", "B2", "C1", "C2"]);
+    const levels = validLevels.includes(singleLevel)
+        ? [singleLevel]
+        : (bandGroup === "foundation"
+            ? ["A1", "A2", "B1"]
+            : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : validLevels));
     const cleanStr = (v, fb = "") => (typeof v === "string" && v.trim()) ? v.trim() : fb;
     const rawQ = (r.question_builder && typeof r.question_builder === "object") ? r.question_builder : {};
     const rawA = (r.answer_builder && typeof r.answer_builder === "object") ? r.answer_builder : {};
@@ -2613,7 +2626,7 @@ function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
         const qList = Array.isArray(rawQ[lv])
             ? rawQ[lv]
                 .filter(item => item && typeof item === "object" && cleanStr(item.question))
-                .slice(0, 6)
+                .slice(0, 8)
                 .map((item, idx) => ({
                     id: cleanStr(item.id, `q-${lv.toLowerCase()}-${idx + 1}`),
                     category_vi: cleanStr(item.category_vi, "Đặt câu hỏi theo chủ đề"),
@@ -2631,7 +2644,7 @@ function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
         const aList = Array.isArray(rawA[lv])
             ? rawA[lv]
                 .filter(item => item && typeof item === "object" && cleanStr(item.answer))
-                .slice(0, 6)
+                .slice(0, 8)
                 .map((item, idx) => ({
                     id: cleanStr(item.id, `a-${lv.toLowerCase()}-${idx + 1}`),
                     category_vi: cleanStr(item.category_vi, "Trả lời theo chủ đề"),
