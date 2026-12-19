@@ -2623,42 +2623,44 @@ function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
     const missingLevels = [];
 
     for (const lv of levels) {
-        const qList = Array.isArray(rawQ[lv])
+        const qArrRaw = Array.isArray(rawQ[lv])
             ? rawQ[lv]
-                .filter(item => item && typeof item === "object" && cleanStr(item.question))
-                .slice(0, 8)
-                .map((item, idx) => ({
-                    id: cleanStr(item.id, `q-${lv.toLowerCase()}-${idx + 1}`),
-                    category_vi: cleanStr(item.category_vi, "Đặt câu hỏi theo chủ đề"),
-                    question: cleanStr(item.question),
-                    vietnamese_translation: cleanStr(item.vietnamese_translation),
-                    key_structure: cleanStr(item.key_structure),
-                    grammar_explanation_vi: cleanStr(item.grammar_explanation_vi),
-                    level_difference_vi: cleanStr(item.level_difference_vi),
-                    vocabulary_notes: Array.isArray(item.vocabulary_notes)
-                        ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
-                        : []
-                }))
-            : [];
+            : (Array.isArray(rawQ[lv.toLowerCase()]) ? rawQ[lv.toLowerCase()] : (levels.length === 1 && Array.isArray(r.questions) ? r.questions : []));
+        const qList = qArrRaw
+            .filter(item => item && typeof item === "object" && cleanStr(item.question || item.text || item.sentence))
+            .slice(0, 8)
+            .map((item, idx) => ({
+                id: cleanStr(item.id, `q-${lv.toLowerCase()}-${idx + 1}`),
+                category_vi: cleanStr(item.category_vi, "Đặt câu hỏi theo chủ đề"),
+                question: cleanStr(item.question || item.text || item.sentence),
+                vietnamese_translation: cleanStr(item.vietnamese_translation || item.translation_vi),
+                key_structure: cleanStr(item.key_structure || item.structure),
+                grammar_explanation_vi: cleanStr(item.grammar_explanation_vi || item.explanation_vi),
+                level_difference_vi: cleanStr(item.level_difference_vi),
+                vocabulary_notes: Array.isArray(item.vocabulary_notes)
+                    ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
+                    : []
+            }));
 
-        const aList = Array.isArray(rawA[lv])
+        const aArrRaw = Array.isArray(rawA[lv])
             ? rawA[lv]
-                .filter(item => item && typeof item === "object" && cleanStr(item.answer))
-                .slice(0, 8)
-                .map((item, idx) => ({
-                    id: cleanStr(item.id, `a-${lv.toLowerCase()}-${idx + 1}`),
-                    category_vi: cleanStr(item.category_vi, "Trả lời theo chủ đề"),
-                    related_question: cleanStr(item.related_question),
-                    answer: cleanStr(item.answer),
-                    vietnamese_translation: cleanStr(item.vietnamese_translation),
-                    key_structure: cleanStr(item.key_structure),
-                    grammar_explanation_vi: cleanStr(item.grammar_explanation_vi),
-                    level_difference_vi: cleanStr(item.level_difference_vi),
-                    vocabulary_notes: Array.isArray(item.vocabulary_notes)
-                        ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
-                        : []
-                }))
-            : [];
+            : (Array.isArray(rawA[lv.toLowerCase()]) ? rawA[lv.toLowerCase()] : (levels.length === 1 && Array.isArray(r.answers) ? r.answers : []));
+        const aList = aArrRaw
+            .filter(item => item && typeof item === "object" && cleanStr(item.answer || item.response || item.text || item.sentence))
+            .slice(0, 8)
+            .map((item, idx) => ({
+                id: cleanStr(item.id, `a-${lv.toLowerCase()}-${idx + 1}`),
+                category_vi: cleanStr(item.category_vi, "Trả lời theo chủ đề"),
+                related_question: cleanStr(item.related_question || item.question),
+                answer: cleanStr(item.answer || item.response || item.text || item.sentence),
+                vietnamese_translation: cleanStr(item.vietnamese_translation || item.translation_vi),
+                key_structure: cleanStr(item.key_structure || item.structure),
+                grammar_explanation_vi: cleanStr(item.grammar_explanation_vi || item.explanation_vi),
+                level_difference_vi: cleanStr(item.level_difference_vi),
+                vocabulary_notes: Array.isArray(item.vocabulary_notes)
+                    ? item.vocabulary_notes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5)
+                    : []
+            }));
 
         question_builder[lv] = qList;
         answer_builder[lv] = aList;
@@ -2845,7 +2847,7 @@ Return STRICT JSON:
                 ? 8192
                 : (isEvalTask ? Math.max(MAX_OUTPUT_TOKENS, 6400) : MAX_OUTPUT_TOKENS)
         });
-        const finalResult = task === "writing-eval"
+        let finalResult = task === "writing-eval"
             ? normalizeWritingResult(out.result, body || {})
             : (task === "translation-eval"
                 ? normalizeTranslationResult(out.result, body || {})
@@ -2854,6 +2856,27 @@ Return STRICT JSON:
                     : (task === "roleplay-qa-builder"
                         ? normalizeRolePlayQaBuilderResult(out.result, body || {})
                         : (task === "roleplay-generate-card" ? normalizeGeneratedRolePlayCard(out.result, body || {}) : out.result))));
+
+        // Guarantee >= 5 questions AND >= 5 answers for singleLevel roleplay-qa-builder via 1 automatic retry if model under-generated
+        if (task === "roleplay-qa-builder" && body && body.singleLevel) {
+            const sl = String(body.singleLevel).trim().toUpperCase();
+            const qCnt = (finalResult?.question_builder?.[sl] || []).length;
+            const aCnt = (finalResult?.answer_builder?.[sl] || []).length;
+            if (qCnt < 5 || aCnt < 5) {
+                const retryPrompt = `${prompt}\n\nSTRICT FIX REQUIRED: Your output MUST contain BOTH exactly 5 items inside "question_builder.${sl}" (using field "question") AND exactly 5 items inside "answer_builder.${sl}" (using field "answer"). Do NOT omit "answer_builder.${sl}"!`;
+                const out2 = await callLLMJson(system, retryPrompt, {
+                    heavy: true,
+                    perAttemptMs: 28000,
+                    maxOutputTokens: 8192
+                });
+                const norm2 = normalizeRolePlayQaBuilderResult(out2.result, body || {});
+                const q2 = (norm2?.question_builder?.[sl] || []).length;
+                const a2 = (norm2?.answer_builder?.[sl] || []).length;
+                if (q2 + a2 > qCnt + aCnt) {
+                    finalResult = norm2;
+                }
+            }
+        }
         return {
             statusCode: 200,
             json: {
