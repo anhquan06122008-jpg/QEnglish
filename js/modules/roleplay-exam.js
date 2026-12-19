@@ -3232,7 +3232,7 @@ async function fetchRolePlaySmartQaBuilder(attemptRecord) {
     const extracted = _extractUserQuestionsAndAnswers(attemptRecord.part1Turns, attemptRecord.part2Turns);
     const ev = attemptRecord.evaluation || {};
 
-    const res = await AIClient.request("roleplay-qa-builder", {
+    const basePayload = {
         unitNumber: attemptRecord.unitNumber,
         unitTitle: attemptRecord.unitTitle,
         cardTitle: attemptRecord.cardTitle,
@@ -3247,27 +3247,65 @@ async function fetchRolePlaySmartQaBuilder(attemptRecord) {
         part2Transcript: (attemptRecord.part2Turns || []).map(t => ({ role: t.role, speaker: t.speakerLabel, text: t.text })),
         userQuestions: extracted.userQuestions,
         userAnswers: extracted.userAnswers,
-        grammarErrors: (ev.grammarAnalysis || []).slice(0, 8),
-        vocabNotes: ev.vocabularyAnalysis || {},
+        grammarErrors: (ev.grammarAnalysis || []).slice(0, 6),
         currentLevel: attemptRecord.currentLevel || attemptRecord.cefrEstimate || "B1",
         targetLevel: attemptRecord.targetLevel || _getRolePlayTargetLevel()
-    });
+    };
+
+    // Run 2 fast parallel calls (A1-B1 foundation + B2-C2 advanced) to avoid single-shot LLM 504 timeouts
+    const [resFound, resAdv] = await Promise.all([
+        AIClient.request("roleplay-qa-builder", { ...basePayload, bandGroup: "foundation" }),
+        AIClient.request("roleplay-qa-builder", { ...basePayload, bandGroup: "advanced" })
+    ]);
 
     rpState.qaBuilderLoading = false;
 
-    if (res.ok && res.data && res.data.question_builder && res.data.answer_builder) {
-        attemptRecord.smartQaBuilder = res.data;
-        if (res.data.current_level) attemptRecord.currentLevel = res.data.current_level;
-        if (res.data.target_level) attemptRecord.targetLevel = res.data.target_level;
-        if (res.data.recommended_level) attemptRecord.recommendedLevel = res.data.recommended_level;
+    const dFound = (resFound && resFound.ok && resFound.data) ? resFound.data : null;
+    const dAdv = (resAdv && resAdv.ok && resAdv.data) ? resAdv.data : null;
+
+    if (dFound || dAdv) {
+        const primary = dFound || dAdv;
+        const allLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+        const question_builder = {};
+        const answer_builder = {};
+        const progression_summary_vi = {};
+        const missing_levels = [];
+
+        for (const lv of allLevels) {
+            const src = ["A1", "A2", "B1"].includes(lv) ? (dFound || dAdv) : (dAdv || dFound);
+            const qs = Array.isArray(src?.question_builder?.[lv]) ? src.question_builder[lv] : [];
+            const as = Array.isArray(src?.answer_builder?.[lv]) ? src.answer_builder[lv] : [];
+            question_builder[lv] = qs;
+            answer_builder[lv] = as;
+            progression_summary_vi[lv] = src?.progression_summary_vi?.[lv] || "";
+            if (qs.length === 0 || as.length === 0) missing_levels.push(lv);
+        }
+
+        const merged = {
+            topic_context: primary.topic_context || `${attemptRecord.unitTitle} — ${attemptRecord.cardTitle}`,
+            current_level: primary.current_level || basePayload.currentLevel,
+            target_level: primary.target_level || basePayload.targetLevel,
+            recommended_level: primary.recommended_level || primary.current_level || basePayload.currentLevel,
+            level_advice_vi: primary.level_advice_vi || "",
+            identified_weaknesses: Array.isArray(primary.identified_weaknesses) ? primary.identified_weaknesses : [],
+            progression_summary_vi,
+            question_builder,
+            answer_builder,
+            missing_levels,
+            improvement_tips: Array.isArray(primary.improvement_tips) ? primary.improvement_tips : []
+        };
+
+        attemptRecord.smartQaBuilder = merged;
+        if (merged.current_level) attemptRecord.currentLevel = merged.current_level;
+        if (merged.target_level) attemptRecord.targetLevel = merged.target_level;
+        if (merged.recommended_level) attemptRecord.recommendedLevel = merged.recommended_level;
         rpState.qaBuilderError = "";
-        // Persist updated attemptRecord with smartQaBuilder into history + Cloud Sync
         _updateSavedRolePlayAttemptRecord(attemptRecord);
         _refreshSmartQaBuilderDOM();
         return;
     }
 
-    rpState.qaBuilderError = res.error || "AI chưa trả về dữ liệu hợp lệ cho Smart Question & Answer Builder. Vui lòng bấm Thử tạo lại.";
+    rpState.qaBuilderError = resFound?.error || resAdv?.error || "AI chưa trả về dữ liệu hợp lệ cho Smart Question & Answer Builder. Vui lòng bấm Thử tạo lại.";
     _refreshSmartQaBuilderDOM();
 }
 

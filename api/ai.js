@@ -156,7 +156,7 @@ async function callLLMJson(systemInstruction, userPrompt, options = {}) {
     const hasAudio = inlineImages.some(img => /^audio\//i.test(String(img?.mimeType || "")));
     const maxTokens = Math.min(8192, Number(options.maxOutputTokens) || MAX_OUTPUT_TOKENS);
     const deadline = Number(options._deadline) || (Date.now() + (Number(options.totalTimeoutMs) || UPSTREAM_TIMEOUT_MS));
-    const perAttemptBase = options.heavy ? PER_ATTEMPT_HEAVY_MS : PER_ATTEMPT_STANDARD_MS;
+    const perAttemptBase = Number(options.perAttemptMs) || (options.heavy ? PER_ATTEMPT_HEAVY_MS : PER_ATTEMPT_STANDARD_MS);
 
     if (info.provider === "Google Gemini") {
         const apiKey = process.env.GEMINI_API_KEY.trim();
@@ -1035,135 +1035,79 @@ Return STRICT JSON matching this exact schema:
         const aiRole = userRole === "A" ? "B" : "A";
         const currentLevel = String(payload.currentLevel || "B1").trim().toUpperCase().slice(0, 6);
         const targetLevel = String(payload.targetLevel || "B1").trim().toUpperCase().slice(0, 6);
+        const bandGroup = String(payload.bandGroup || "all").trim().toLowerCase(); // 'foundation' (A1-B1) | 'advanced' (B2-C2) | 'all'
+        const targetLevels = bandGroup === "foundation"
+            ? ["A1", "A2", "B1"]
+            : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : ["A1", "A2", "B1", "B2", "C1", "C2"]);
+        const levelsStr = targetLevels.join(", ");
         const userPoster = payload.userPoster || {};
-        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts.slice(0, 8) : [];
-        const partnerPosterTitle = String(payload.partnerPosterTitle || "").trim().slice(0, 140);
-        const officialPart2Questions = Array.isArray(payload.officialPart2Questions) ? payload.officialPart2Questions.slice(0, 6) : [];
-        const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-36) : [];
-        const part2Transcript = Array.isArray(payload.part2Transcript) ? payload.part2Transcript.slice(-36) : [];
-        const userQuestions = Array.isArray(payload.userQuestions) ? payload.userQuestions.slice(0, 16) : [];
-        const userAnswers = Array.isArray(payload.userAnswers) ? payload.userAnswers.slice(0, 16) : [];
-        const grammarErrors = Array.isArray(payload.grammarErrors) ? payload.grammarErrors.slice(0, 10) : [];
-        const vocabNotes = payload.vocabNotes || {};
+        const userPrompts = Array.isArray(payload.userPrompts) ? payload.userPrompts.slice(0, 6) : [];
+        const partnerPosterTitle = String(payload.partnerPosterTitle || "").trim().slice(0, 120);
+        const officialPart2Questions = Array.isArray(payload.officialPart2Questions) ? payload.officialPart2Questions.slice(0, 4) : [];
+        const part1Transcript = Array.isArray(payload.part1Transcript) ? payload.part1Transcript.slice(-16) : [];
+        const part2Transcript = Array.isArray(payload.part2Transcript) ? payload.part2Transcript.slice(-16) : [];
+        const userQuestions = Array.isArray(payload.userQuestions) ? payload.userQuestions.slice(0, 10) : [];
+        const userAnswers = Array.isArray(payload.userAnswers) ? payload.userAnswers.slice(0, 10) : [];
+        const grammarErrors = Array.isArray(payload.grammarErrors) ? payload.grammarErrors.slice(0, 6) : [];
+
+        const levelSpecMap = {
+            A1: "A1 (Beginner): VERY SHORT (4–9 words), simple present/basic Wh-questions, common everyday words, zero complex clauses, instant speaking reflex.",
+            A2: "A2 (Elementary): Complete natural questions with specific details & simple compound answers using 'and/because/so'.",
+            B1: "B1 (Intermediate): Open/expanding questions asking reasons/preferences + structured answers explaining opinions and reasons.",
+            B2: "B2 (Upper Intermediate): Deeper analytical questions ('What factors influence...', 'To what extent...') + well-developed answers with strong collocations and complex clauses.",
+            C1: "C1 (Advanced): Comparative, evaluative, probing questions + nuanced answers weighing perspectives with sophisticated lexical precision.",
+            C2: "C2 (Proficiency): Flexible, subtle high-level discourse ('In what ways might...', 'While..., its long-term value depends on...') with idiomatic precision and intellectual depth."
+        };
+        const activeLevelSpecs = targetLevels.map(lv => `- ${levelSpecMap[lv]}`).join("\n");
+
+        const qSkeleton = targetLevels.map(lv => `"${lv}": [{"id":"q-${lv.toLowerCase()}-1","category_vi":"...","question":"...","vietnamese_translation":"...","key_structure":"...","grammar_explanation_vi":"...","level_difference_vi":"...","vocabulary_notes":["word: nghĩa"]}]`).join(",\n    ");
+        const aSkeleton = targetLevels.map(lv => `"${lv}": [{"id":"a-${lv.toLowerCase()}-1","category_vi":"...","related_question":"...","answer":"...","vietnamese_translation":"...","key_structure":"...","grammar_explanation_vi":"...","level_difference_vi":"...","vocabulary_notes":["word: nghĩa"]}]`).join(",\n    ");
+        const progSkeleton = targetLevels.map(lv => `"${lv}": "Giải thích ngắn gọn đặc trưng cấp độ ${lv}"`).join(",\n    ");
 
         return {
-            system: `You are an expert CEFR English Speaking Curriculum Designer & Examiner building the "SMART QUESTION & ANSWER BUILDER (A1 to C2)" for a Vietnamese university student who just completed a PEN301 Speaking Role Play exam.
+            system: `You are an expert CEFR English Speaking Curriculum Designer building the "SMART QUESTION & ANSWER BUILDER" for a Vietnamese university student who just completed a PEN301 Speaking Role Play exam.
 
-CRITICAL PEDAGOGICAL RULES (STRICTLY ENFORCED):
-1. GROUND EVERYTHING IN THIS EXACT EXAM & TRANSCRIPT:
-   - Every question and every answer MUST directly match the exact PEN301 Unit/Topic ("${unitTitle} — ${topicTitle}"), the student's actual posters/prompts, Part 2 discussion theme, and actual weaknesses detected in the student's Part 1 & Part 2 transcripts.
-   - NEVER output generic unrelated sentences.
-2. TEACH BOTH DIRECTIONS AT ALL 6 CEFR LEVELS (A1, A2, B1, B2, C1, C2):
-   - "question_builder": 3 questions per CEFR level (A1..C2) covering real communicative goals from this exam (e.g. asking location/time/price/details in Part 1, asking follow-up/opinion/reason questions in Part 1 & Part 2).
-   - "answer_builder": 3 answers per CEFR level (A1..C2) covering real communicative goals from this exam (direct poster answer, explaining preferences/reasons, giving examples/comparing/evaluating in Part 2).
-   - Keep the SAME 3 core communicative intents aligned across A1 -> A2 -> B1 -> B2 -> C1 -> C2 so the learner clearly sees how ONE simple A1 idea evolves step-by-step all the way to C2!
-3. TRUE CEFR DIFFERENTIATION (NEVER just swap 1 synonym across 6 identical sentences!):
-   - A1 (Beginner): VERY SHORT (4–10 words), simple present/basic Wh-questions, common high-frequency words, zero complex clauses, instant speaking reflex (e.g., "Where is the cafe?" / "It is near the park."). NEVER artificially long!
-   - A2 (Elementary): Complete natural questions with specific details & simple compound answers using "and / because / so" (e.g., "Where is the cafe located?" / "It starts at 2 p.m., and it costs $20.").
-   - B1 (Intermediate): Open/expanding questions asking reasons, frequency, preferences + structured answers explaining opinions and reasons ("prefer X to Y because...", "participate in...").
-   - B2 (Upper Intermediate): Deeper analytical questions ("What factors influence...", "To what extent...") + well-developed answers with strong collocations, relative/adverbial clauses, and clear examples.
-   - C1 (Advanced): Comparative, evaluative, probing questions ("What underlying factors might explain...", "How has ... transformed...") + nuanced answers weighing perspectives with sophisticated lexical precision.
-   - C2 (Proficiency): Highly flexible, natural, subtle high-level discourse ("In what ways might...", "While..., its long-term value depends on...") with idiomatic precision, nuance, and intellectual depth.
-4. REALISTIC LEVEL DISTINCTION (Current vs Target vs Recommended):
-   - Do NOT assume learners need C1/C2 to pass PEN301.
-   - Distinguish current_level (shown in transcript), target_level (learner's goal), and recommended_level (the realistic next step — usually current_level or +1 band to build a solid foundation first).
-5. EXPLAIN CLEARLY IN VIETNAMESE:
-   - Every item MUST include an accurate Vietnamese translation, clear grammar structure explanation, key_structure formula, vocabulary_notes, and level_difference_vi explaining what changed at that CEFR level.
-6. Return STRICT RFC-8259 JSON only.`,
-            prompt: `PEN301 Exam Context:
-- Unit: ${unitTitle} | Card: ${cardTitle} | Topic: ${topicTitle}
-- User Role: Student ${userRole} | AI Partner Role: Student ${aiRole}
-- User's Poster: ${JSON.stringify(userPoster)}
-- User's Question Prompts (for "${partnerPosterTitle}"): ${JSON.stringify(userPrompts)}
-- Official Part 2 Discussion Questions: ${JSON.stringify(officialPart2Questions)}
-- Learner Current Level (from eval): ${currentLevel} | Learner Target Level: ${targetLevel}
+CRITICAL RULES:
+1. GROUND EVERYTHING IN THIS EXACT EXAM ("${unitTitle} — ${topicTitle}") and the student's actual Part 1 & Part 2 transcripts. NEVER output generic unrelated examples.
+2. GENERATE ONLY THESE CEFR LEVELS IN THIS CALL: ${levelsStr}.
+   - Provide EXACTLY 2 distinct, high-value items per level in "question_builder" (1 Part 1 info/detail question + 1 Part 2 follow-up/opinion question) AND EXACTLY 2 distinct, high-value items per level in "answer_builder" (1 direct/expanded answer + 1 opinion/comparison answer).
+   - Keep explanations concise, sharp, and practical (1 concise Vietnamese sentence per field) so JSON is fast and never truncated.
+3. TRUE CEFR DIFFERENTIATION:
+${activeLevelSpecs}
+4. REALISTIC LEVEL DISTINCTION: Do not assume learners need C1/C2 to pass PEN301. Distinguish current_level, target_level, and recommended_level realistically.
+5. Return STRICT RFC-8259 JSON only.`,
+            prompt: `Exam: ${unitTitle} | ${cardTitle} (${topicTitle})
+User Role: Student ${userRole} | AI Role: Student ${aiRole}
+User Poster: ${JSON.stringify(userPoster)}
+User Prompts (for "${partnerPosterTitle}"): ${JSON.stringify(userPrompts)}
+Part 2 Questions: ${JSON.stringify(officialPart2Questions)}
+Current Level: ${currentLevel} | Target Level: ${targetLevel}
+User Questions: ${JSON.stringify(userQuestions)}
+User Answers: ${JSON.stringify(userAnswers)}
+Grammar Errors: ${JSON.stringify(grammarErrors)}
+Part 1 Transcript: ${JSON.stringify(part1Transcript)}
+Part 2 Transcript: ${JSON.stringify(part2Transcript)}
 
-Learner's Extracted Questions:
-${JSON.stringify(userQuestions)}
-
-Learner's Extracted Answers:
-${JSON.stringify(userAnswers)}
-
-Detected Grammar Errors:
-${JSON.stringify(grammarErrors)}
-
-Detected Vocabulary Notes:
-${JSON.stringify(vocabNotes)}
-
-Part 1 Full Transcript:
-${JSON.stringify(part1Transcript)}
-
-Part 2 Full Transcript:
-${JSON.stringify(part2Transcript)}
-
-Generate the Smart Question & Answer Builder (ALL 6 CEFR levels: A1, A2, B1, B2, C1, C2 — 3 items per level in question_builder and 3 items per level in answer_builder, progressing the SAME 3 exam-specific ideas from A1 to C2).
-
-Return STRICT JSON matching this exact schema:
+Populate ALL levels [${levelsStr}] inside BOTH "question_builder" AND "answer_builder" with 2 items each (do NOT leave any requested level empty).
+Return STRICT JSON:
 {
-  "topic_context": "Tóm tắt ngữ cảnh đề thi & mục tiêu giao tiếp cụ thể của bài vừa thi (bằng tiếng Việt)",
+  "topic_context": "1 câu tiếng Việt tóm tắt ngữ cảnh đề thi vừa phân tích",
   "current_level": "${currentLevel}",
   "target_level": "${targetLevel}",
-  "recommended_level": "Cấp độ khuyến nghị luyện tiếp (VD: A2 hoặc B1)",
-  "level_advice_vi": "Lời khuyên lộ trình thực tế: phân biệt trình độ hiện tại, mục tiêu và lý do nên chắc nền trước khi nhảy quá xa.",
-  "identified_weaknesses": [
-    "Điểm yếu thực tế 1 rút từ transcript (VD: thiếu trợ động từ trong câu hỏi, câu trả lời Part 2 còn ngắn...)",
-    "Điểm yếu thực tế 2",
-    "Điểm yếu thực tế 3"
-  ],
+  "recommended_level": "Cấp độ nên luyện tiếp",
+  "level_advice_vi": "1-2 câu khuyên lộ trình thực tế",
+  "identified_weaknesses": ["Điểm yếu 1 từ transcript", "Điểm yếu 2", "Điểm yếu 3"],
   "progression_summary_vi": {
-    "A1": "Giải thích ngắn vì sao A1 ngắn gọn, dễ nhớ và giúp phản xạ ngay.",
-    "A2": "A2 đã bổ sung thêm thông tin cụ thể và câu hoàn chỉnh hơn như thế nào.",
-    "B1": "B1 phát triển ý, giải thích lý do và hỏi mở rộng ra sao.",
-    "B2": "B2 sử dụng cấu trúc ngữ pháp và collocations nâng cao nào.",
-    "C1": "C1 phân tích, so sánh và diễn đạt tinh tế hơn ở điểm nào.",
-    "C2": "C2 thể hiện sự linh hoạt, sắc thái tự nhiên và chiều sâu ra sao."
+    ${progSkeleton}
   },
   "question_builder": {
-    "A1": [
-      {
-        "id": "q-a1-1",
-        "category_vi": "Hỏi thông tin chính (Part 1)",
-        "question": "Short natural A1 question (4-9 words) grounded in this exact topic",
-        "vietnamese_translation": "Bản dịch tiếng Việt tự nhiên",
-        "key_structure": "Where is ...? / What time is ...?",
-        "grammar_explanation_vi": "Giải thích cấu trúc ngữ pháp ngắn gọn, dễ nhớ.",
-        "level_difference_vi": "Cấp A1 ưu tiên câu hỏi cực ngắn để phản xạ ngay không bị vấp.",
-        "vocabulary_notes": ["word/phrase: nghĩa tiếng Việt"]
-      }
-    ],
-    "A2": [],
-    "B1": [],
-    "B2": [],
-    "C1": [],
-    "C2": []
+    ${qSkeleton}
   },
   "answer_builder": {
-    "A1": [
-      {
-        "id": "a-a1-1",
-        "category_vi": "Trả lời trực tiếp (Part 1 / Part 2)",
-        "related_question": "Câu hỏi tương ứng mà câu trả lời này giải đáp",
-        "answer": "Short natural A1 answer grounded in this exact topic",
-        "vietnamese_translation": "Bản dịch tiếng Việt tự nhiên",
-        "key_structure": "It is ... / I like ... because ...",
-        "grammar_explanation_vi": "Giải thích cấu trúc câu trả lời ngắn gọn, đúng ngữ pháp.",
-        "level_difference_vi": "A1 trả lời thẳng vào trọng tâm bằng 1 câu đơn giản.",
-        "vocabulary_notes": ["word/phrase: nghĩa tiếng Việt"]
-      }
-    ],
-    "A2": [],
-    "B1": [],
-    "B2": [],
-    "C1": [],
-    "C2": []
+    ${aSkeleton}
   },
-  "improvement_tips": [
-    "Mẹo luyện tập thực tế 1 bằng tiếng Việt áp dụng ngay cho bài thi PEN301",
-    "Mẹo luyện tập thực tế 2",
-    "Mẹo luyện tập thực tế 3"
-  ]
-}
-IMPORTANT: Populate ALL 6 keys (A1, A2, B1, B2, C1, C2) inside BOTH "question_builder" AND "answer_builder" with 3 items each (18 questions + 18 answers total). Do NOT leave any level empty.`
+  "improvement_tips": ["Mẹo thực tế 1", "Mẹo thực tế 2", "Mẹo thực tế 3"]
+}`
         };
     }
 
@@ -2652,7 +2596,10 @@ function normalizeGeneratedRolePlayCard(raw, payload = {}) {
 
 function normalizeRolePlayQaBuilderResult(raw, payload = {}) {
     const r = (raw && typeof raw === "object") ? raw : {};
-    const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+    const bandGroup = String(payload.bandGroup || "all").trim().toLowerCase();
+    const levels = bandGroup === "foundation"
+        ? ["A1", "A2", "B1"]
+        : (bandGroup === "advanced" ? ["B2", "C1", "C2"] : ["A1", "A2", "B1", "B2", "C1", "C2"]);
     const cleanStr = (v, fb = "") => (typeof v === "string" && v.trim()) ? v.trim() : fb;
     const rawQ = (r.question_builder && typeof r.question_builder === "object") ? r.question_builder : {};
     const rawA = (r.answer_builder && typeof r.answer_builder === "object") ? r.answer_builder : {};
@@ -2880,6 +2827,7 @@ Return STRICT JSON:
         const isEvalTask = task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval" || task === "roleplay-qa-builder";
         const out = await callLLMJson(system, prompt, {
             heavy: isExtendedTask || isEvalTask,
+            perAttemptMs: (task === "roleplay-qa-builder" || task === "roleplay-eval") ? 28000 : undefined,
             maxOutputTokens: isExtendedTask
                 ? 8192
                 : (isEvalTask ? Math.max(MAX_OUTPUT_TOKENS, 6400) : MAX_OUTPUT_TOKENS)

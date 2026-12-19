@@ -1278,7 +1278,7 @@ const AIClient = {
         }
         const timeoutMs = task.startsWith("pdf-")
             ? 65000
-            : ((task === "writing-eval" || task === "translation-eval" || task === "speaking-eval") ? 58000 : 38000);
+            : ((task === "writing-eval" || task === "translation-eval" || task === "speaking-eval" || task === "roleplay-eval" || task === "roleplay-qa-builder" || task === "roleplay-generate-card") ? 58000 : 38000);
         const startedAt = Date.now();
         const attemptFetch = async (attemptBudgetMs) => {
             const ctrl = new AbortController();
